@@ -292,5 +292,23 @@
   "identity.exists": "{path} уже существует и не был перезаписан.",
   "identity.timeout": "Время создания ключа истекло.",
   "identity.failed": "Не удалось создать ключ: {error}",
-  "identity.publishFailed": "Не удалось создать {path}. Существующие файлы не будут перезаписаны."
+  "identity.publishFailed": "Не удалось создать {path}. Существующие файлы не будут перезаписаны.",
+
+  "hostForm.auth": "Способ входа",
+  "hostForm.authKey": "Идентификатор (ключ)",
+  "hostForm.authPassword": "Имя пользователя и пароль",
+  "hostForm.passwordModeHint": "Записывает PreferredAuthentications password,keyboard-interactive и PubkeyAuthentication no в этот блок Host.",
+  "hostForm.password": "Пароль",
+  "hostForm.passwordKeep": "Оставьте пустым, чтобы сохранить сохранённый пароль",
+  "hostForm.passwordAsk": "Оставьте пустым, чтобы вводить пароль при каждом подключении",
+  "hostForm.remember": "Запомнить пароль",
+  "hostForm.rememberHint": "Пароль хранится в зашифрованном виде в системном хранилище учётных данных (диспетчер учётных данных Windows, связка ключей macOS или Linux Secret Service) и никогда не записывается в файл конфигурации. Если не запоминать, пароль будет запрашиваться при каждом подключении.",
+  "hostForm.passwordSaved": "Для этого хоста сохранён пароль",
+  "hostForm.forget": "Удалить сохранённый пароль",
+  "hostForm.passwordInvalid": "Пароль не может быть пустым или содержать переводы строк",
+  "err.credential": "Нет доступа к системному хранилищу учётных данных: {error}",
+  "log.autoPassword": "Вход с сохранённым паролем",
+  "log.savedPasswordRejected": "Сохранённый пароль не принят; запрашиваем у пользователя",
+  "log.passwordSaved": "Пароль для «{alias}» сохранён",
+  "log.passwordDeleted": "Сохранённый пароль для «{alias}» удалён"
 }

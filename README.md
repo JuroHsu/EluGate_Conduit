@@ -16,7 +16,7 @@ Built with **Rust**, **Tauri 2**, **React**, and **TypeScript**, it uses your sy
 
 ![Tunnel management in English](docs/screenshots/tunnels-en.png)
 
-> Version 0.2.2 — early development. Windows 11 is the primary validation platform. macOS and Linux support is implemented but has not been validated end to end. See [status and limitations](#status-and-limitations).
+> Version 0.3.0 — early development. Windows 11 is the primary validation platform. macOS and Linux support is implemented but has not been validated end to end. See [status and limitations](#status-and-limitations).
 >
 > Screenshots show the actual React interface rendered in Chromium with example data and simulated connection states. They do not show live SSH sessions. [Screenshot details](docs/screenshots/README.md).
 
@@ -31,6 +31,7 @@ Built with **Rust**, **Tauri 2**, **React**, and **TypeScript**, it uses your sy
 - **Automatic reconnect:** retry eligible connection failures with a 2 → 5 → 10 → 20 → 30 → 60 second backoff.
 - **Port conflict handling:** detect overlapping listeners and offer to stop a conflicting managed tunnel before switching.
 - **Authentication prompts:** dialogs for host key confirmation, passwords, and key passphrases.
+- **Password sign-in:** choose identity (key) or user name and password when adding or editing a host. Passwords are asked for on each connection unless you choose to remember them in the operating system's credential store.
 - **Desktop integration:** single instance, optional launch at login, per-tunnel connect on launch, and light/dark appearance following the system.
 - **11 interface languages:** English, Traditional Chinese, Simplified Chinese, Japanese, Korean, Spanish, French, German, Brazilian Portuguese, Russian, and Vietnamese.
 
@@ -75,6 +76,8 @@ Download installers from [GitHub Releases](https://github.com/JuroHsu/EluGate_Co
 Windows installers are currently unsigned by a publisher; macOS builds use ad-hoc signing without Apple notarization. The operating system may warn about or block installation/opening. These packages still require the platform validation described below.
 
 ### Create your first tunnel
+
+To sign in with a password instead of a key, choose **User name and password** as the sign-in method. The app writes `PreferredAuthentications password,keyboard-interactive` and `PubkeyAuthentication no` to that Host block, so plain `ssh` behaves the same way. If **Remember password** is checked, the password is stored encrypted in Windows Credential Manager, macOS Keychain, or Linux Secret Service, never in a configuration file. It is entered automatically only when OpenSSH asks for that host's `user@host` password, and only once per connection attempt; if it is rejected, the app asks you instead.
 
 If you need a key, choose **SSH Hosts → Add identity file**. The app uses `ssh-keygen` to create an Ed25519 key without a passphrase and shows the public key and file locations. Add the public key to the server's `authorized_keys`; the private key stays on this computer and is never uploaded. If either target file already exists, the app preserves it and shows a message.
 
@@ -191,6 +194,7 @@ Network failures are eligible for automatic reconnection. An unclassified exit a
 | --- | --- |
 | `src-tauri/src/core.rs` | Tunnel lifecycle, reconnect, switching, and destination checks |
 | `src-tauri/src/askpass.rs` | Token-authenticated loopback bridge for SSH authentication prompts |
+| `src-tauri/src/credentials.rs` | Remembered host passwords in the operating system credential store |
 | `src-tauri/src/proc.rs` | Process ownership and cleanup |
 | `src-tauri/src/ssh_config.rs` | Host discovery, effective settings, diff previews, and backups |
 | `src-tauri/src/model.rs` | Settings persistence, validation, and migrations |

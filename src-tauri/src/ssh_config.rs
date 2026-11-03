@@ -184,6 +184,18 @@ pub async fn validate_content(ssh: &Path, content: &str, tmp_dir: &Path) -> Resu
 
 pub const FORM_KEYS: [&str; 5] = ["HostName", "User", "Port", "IdentityFile", "ProxyJump"];
 
+/// 帳號密碼登入時寫入的選項；與一般 ssh 指令行為一致
+const PASSWORD_METHODS: &str = "password,keyboard-interactive";
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum AuthMethod {
+    /// 金鑰／agent（OpenSSH 預設）
+    #[default]
+    Key,
+    Password,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct HostForm {
@@ -193,11 +205,30 @@ pub struct HostForm {
     pub port: String,
     pub identity_file: String,
     pub proxy_jump: String,
+    #[serde(default)]
+    pub auth: AuthMethod,
 }
 
 impl HostForm {
     fn values(&self) -> [&str; 5] {
         [&self.host_name, &self.user, &self.port, &self.identity_file, &self.proxy_jump]
+    }
+
+    /// 要寫入的設定行；None 代表不變動該行
+    fn entries(&self, current: AuthMethod) -> Vec<(&'static str, Option<String>)> {
+        let password = self.auth == AuthMethod::Password;
+        let mut out: Vec<_> = FORM_KEYS.iter().zip(self.values()).map(|(k, v)| (*k, Some(v.trim().to_string()))).collect();
+        if password {
+            // 帳號密碼登入不使用金鑰檔
+            out[3].1 = Some(String::new());
+            out.push(("PreferredAuthentications", Some(PASSWORD_METHODS.into())));
+            out.push(("PubkeyAuthentication", Some("no".into())));
+        } else if current == AuthMethod::Password {
+            // 從帳號密碼改回金鑰：移除先前寫入的限制
+            out.push(("PreferredAuthentications", Some(String::new())));
+            out.push(("PubkeyAuthentication", Some(String::new())));
+        }
+        out
     }
 }
 
@@ -229,7 +260,14 @@ pub fn read_form(content: &str, alias: &str) -> Option<HostForm> {
     for l in &lines[s + 1..e] {
         if let Some((k, v)) = split_kv(l) {
             let v = v.trim_matches('"').to_string();
-            let slot = match k.to_ascii_lowercase().as_str() {
+            let key = k.to_ascii_lowercase();
+            let first_method = v.split(',').next().unwrap_or("").trim().to_ascii_lowercase();
+            if (key == "preferredauthentications" && matches!(first_method.as_str(), "password" | "keyboard-interactive"))
+                || (key == "pubkeyauthentication" && v.eq_ignore_ascii_case("no"))
+            {
+                f.auth = AuthMethod::Password;
+            }
+            let slot = match key.as_str() {
                 "hostname" => &mut f.host_name,
                 "user" => &mut f.user,
                 "port" => &mut f.port,
@@ -272,6 +310,8 @@ fn validate_form(f: &HostForm) -> Result<()> {
 /// 套用表單到設定內容：只修改目標區塊中的對應行；主機不存在時於檔尾新增區塊
 pub fn apply_form(content: &str, f: &HostForm) -> Result<String> {
     validate_form(f)?;
+    let current = read_form(content, f.alias.trim()).map(|c| c.auth).unwrap_or_default();
+    let entries = f.entries(current);
     let nl = newline_of(content);
     let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
     let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
@@ -285,9 +325,9 @@ pub fn apply_form(content: &str, f: &HostForm) -> Result<String> {
             out.push_str(nl);
         }
         out.push_str(&format!("Host {}{nl}", f.alias.trim()));
-        for (k, v) in FORM_KEYS.iter().zip(f.values()) {
-            if !v.trim().is_empty() {
-                out.push_str(&format!("    {k} {}{nl}", quote(v.trim())));
+        for (k, v) in &entries {
+            if let Some(v) = v.as_deref().filter(|v| !v.is_empty()) {
+                out.push_str(&format!("    {k} {}{nl}", quote(v)));
             }
         }
         return Ok(out);
@@ -300,8 +340,8 @@ pub fn apply_form(content: &str, f: &HostForm) -> Result<String> {
         .unwrap_or_else(|| "    ".into());
 
     let mut end = end;
-    for (key, value) in FORM_KEYS.iter().zip(f.values()) {
-        let value = value.trim();
+    for (key, value) in &entries {
+        let Some(value) = value.as_deref() else { continue };
         let found = (start + 1..end)
             .find(|&i| matches!(split_kv(&lines[i]), Some((k, _)) if k.eq_ignore_ascii_case(key)));
         match (found, value.is_empty()) {
@@ -426,6 +466,33 @@ mod tests {
         assert!(out.contains("    # keep comment\n    User admin\n    Compression yes\n    Port 2222\n\nHost a b"));
         assert!(!out.contains("HostName 192.0.2.10"));
         assert!(out.starts_with("# global\nHost *\n    ServerAliveInterval 30\n"));
+    }
+
+    #[test]
+    fn switches_between_key_and_password_login() {
+        let mut f = read_form(SAMPLE, "my_server").unwrap();
+        assert_eq!(f.auth, AuthMethod::Key);
+        f.identity_file = "~/.ssh/id_ed25519".into();
+        let with_key = apply_form(SAMPLE, &f).unwrap();
+        f.auth = AuthMethod::Password;
+        let with_password = apply_form(&with_key, &f).unwrap();
+        assert!(with_password.contains("PreferredAuthentications password,keyboard-interactive"));
+        assert!(with_password.contains("PubkeyAuthentication no"));
+        assert!(!with_password.contains("IdentityFile"));
+        assert_eq!(read_form(&with_password, "my_server").unwrap().auth, AuthMethod::Password);
+        f.auth = AuthMethod::Key;
+        let back = apply_form(&with_password, &f).unwrap();
+        assert!(!back.contains("PreferredAuthentications") && !back.contains("PubkeyAuthentication"));
+        assert!(back.contains("IdentityFile ~/.ssh/id_ed25519"));
+    }
+
+    #[test]
+    fn key_mode_keeps_user_defined_auth_options() {
+        let src = "Host k
+    PreferredAuthentications publickey
+";
+        let f = HostForm { alias: "k".into(), user: "u".into(), ..Default::default() };
+        assert!(apply_form(src, &f).unwrap().contains("PreferredAuthentications publickey"));
     }
 
     #[test]

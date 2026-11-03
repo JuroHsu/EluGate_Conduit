@@ -3,7 +3,7 @@ import { api, errMsg, type HostForm, type HostList, type Preview, type Identity 
 import { Modal, MessageDialog } from "../components/Modal";
 import { useI18n } from "../i18n";
 
-const EMPTY_FORM: HostForm = { alias: "", hostName: "", user: "", port: "", identityFile: "", proxyJump: "" };
+const EMPTY_FORM: HostForm = { alias: "", hostName: "", user: "", port: "", identityFile: "", proxyJump: "", auth: "key" };
 
 export function HostsPage() {
   const { t, tx } = useI18n();
@@ -50,7 +50,7 @@ export function HostsPage() {
   }, [selected, list?.path]);
 
   const host = list?.hosts.find((h) => h.alias === selected);
-  const KEYS = ["hostname", "user", "port", "identityfile", "proxyjump", "proxycommand", "serveraliveinterval", "stricthostkeychecking"];
+  const KEYS = ["hostname", "user", "port", "identityfile", "preferredauthentications", "pubkeyauthentication", "proxyjump", "proxycommand", "serveraliveinterval", "stricthostkeychecking"];
 
   const editForm = async () => {
     if (!selected) return;
@@ -196,7 +196,27 @@ function HostFormDialog({
   const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 密碼只在送出時交給系統認證儲存區，不寫入設定檔
+  const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [hasSaved, setHasSaved] = useState(false);
+  const [forget, setForget] = useState(false);
   const set = (k: keyof HostForm, v: string) => setF((x) => ({ ...x, [k]: v }));
+
+  useEffect(() => {
+    if (isNew) return;
+    api.hasHostPassword(initial.alias).then(setHasSaved).catch(() => setHasSaved(false));
+  }, [initial.alias, isNew]);
+
+  /** 設定檔儲存後再更新認證儲存區；金鑰登入或不記住時清除已存的密碼 */
+  const applyCredential = async () => {
+    const alias = f.alias.trim();
+    if (f.auth === "password" && remember && password) {
+      await api.setHostPassword(alias, password, path);
+    } else if (hasSaved && (f.auth === "key" || !remember || forget)) {
+      await api.deleteHostPassword(alias);
+    }
+  };
 
   const pickIdentity = async () => {
     setPicking(true);
@@ -218,7 +238,14 @@ function HostFormDialog({
       return;
     }
     try {
-      setPreview(await api.previewHostForm(f, path));
+      const p = await api.previewHostForm(f, path);
+      if (p.diff.trim()) {
+        setPreview(p);
+      } else {
+        // 設定檔不需變更（例如只改了密碼）
+        await applyCredential();
+        onClose(f.alias.trim());
+      }
     } catch (e) {
       setError(errMsg(e));
     }
@@ -230,7 +257,17 @@ function HostFormDialog({
         preview={preview}
         path={path}
         onBack={() => setPreview(null)}
-        onDone={(ok) => (ok ? onClose(f.alias.trim()) : onClose())}
+        onDone={async (ok) => {
+          if (!ok) return onClose();
+          try {
+            await applyCredential();
+            onClose(f.alias.trim());
+          } catch (e) {
+            // 設定檔已儲存，僅密碼儲存失敗：回到表單顯示錯誤
+            setPreview(null);
+            setError(errMsg(e));
+          }
+        }}
       />
     );
 
@@ -261,13 +298,56 @@ function HostFormDialog({
           {input("user", "User", t("hostForm.userPlaceholder"))}
           {input("port", "Port", "22")}
         </div>
-        <div className="field">
-          <label className="field-label" htmlFor="identity-file">IdentityFile</label>
+        <fieldset className="field auth-method">
+          <legend className="field-label">{t("hostForm.auth")}</legend>
           <div className="row gap">
-            <input id="identity-file" className="grow" value={f.identityFile} placeholder="~/.ssh/id_ed25519" spellCheck={false} onChange={(e) => set("identityFile", e.target.value)} />
-            <button type="button" disabled={picking} onClick={pickIdentity}>{t("common.chooseFile")}</button>
+            <label className="check">
+              <input type="radio" name="auth" checked={f.auth === "key"} onChange={() => setF((x) => ({ ...x, auth: "key" }))} />
+              {t("hostForm.authKey")}
+            </label>
+            <label className="check">
+              <input type="radio" name="auth" checked={f.auth === "password"} onChange={() => setF((x) => ({ ...x, auth: "password" }))} />
+              {t("hostForm.authPassword")}
+            </label>
           </div>
-        </div>
+        </fieldset>
+        {f.auth === "key" ? (
+          <div className="field">
+            <label className="field-label" htmlFor="identity-file">IdentityFile</label>
+            <div className="row gap">
+              <input id="identity-file" className="grow" value={f.identityFile} placeholder="~/.ssh/id_ed25519" spellCheck={false} onChange={(e) => set("identityFile", e.target.value)} />
+              <button type="button" disabled={picking} onClick={pickIdentity}>{t("common.chooseFile")}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="field">
+            <label className="field-label" htmlFor="host-password">{t("hostForm.password")}</label>
+            <input
+              id="host-password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              disabled={!remember}
+              placeholder={t(hasSaved && !forget ? "hostForm.passwordKeep" : "hostForm.passwordAsk")}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <label className="check">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              {t("hostForm.remember")}
+            </label>
+            <span className="field-hint">{t("hostForm.rememberHint")}</span>
+            {hasSaved && remember && (
+              <div className="row gap center">
+                <span className="tag ok">{t("hostForm.passwordSaved")}</span>
+                <label className="check small">
+                  <input type="checkbox" checked={forget} onChange={(e) => setForget(e.target.checked)} />
+                  {t("hostForm.forget")}
+                </label>
+              </div>
+            )}
+            <span className="field-hint">{t("hostForm.passwordModeHint")}</span>
+          </div>
+        )}
         {input("proxyJump", "ProxyJump", t("hostForm.proxyJumpPlaceholder"))}
         <p className="muted small">{t("hostForm.emptyHint")}</p>
       </div>

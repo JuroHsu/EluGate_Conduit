@@ -1,16 +1,18 @@
-## EluGate Conduit v0.2.2
+## EluGate Conduit v0.3.0
 
 ### What's new / 更新內容
 
-- Fix middle-mouse dragging moving the entire interface out of view by disabling browser autoscroll and keeping the outer window layout fixed.
-- Preserve normal mouse-wheel scrolling in content lists, logs, dialogs, and the system tray panel. Scrolling at an area's boundary no longer propagates to its parent.
-- Keep long authentication prompts accessible through scrolling within the authentication window.
-- Includes all v0.2.1 features and fixes, with Windows, macOS, and Linux installers.
+- Add a sign-in method to the host form: identity (key) or user name and password.
+- Optionally remember a host password in Windows Credential Manager, macOS Keychain, or Linux Secret Service. It is never written to a configuration file or log.
+- Enter a remembered password only when OpenSSH asks for that host's `user@host` password, and only once per connection attempt. If it is rejected, the app asks you instead.
+- Password mode writes standard OpenSSH options to the Host block, so plain `ssh` behaves the same way.
+- Includes all v0.2.2 features and fixes, with Windows, macOS, and Linux installers.
 
-- 修正按住滾輪拖曳會將整個介面捲出視窗的問題，停用瀏覽器自動捲動並固定外層版面。
-- 保留內容清單、日誌、對話框及系統匣面板的一般滾輪操作，捲動至邊界時不再連帶捲動外層內容。
-- 驗證視窗中的較長提示仍可透過內部捲動完整閱讀。
-- 包含 v0.2.1 的全部功能與修正，並提供 Windows、macOS 與 Linux 安裝檔。
+- 主機表單新增登入方式，可選擇身分（金鑰）或帳號密碼。
+- 可選擇將主機密碼記住於 Windows 認證管理員、macOS 鑰匙圈或 Linux Secret Service，不會寫入設定檔或日誌。
+- 只有當 OpenSSH 詢問該主機的 `帳號@主機` 密碼時才會自動填入，且每次連線嘗試只填一次；若被拒絕，程式會改為詢問你。
+- 帳號密碼模式會在 Host 區塊寫入標準 OpenSSH 選項，直接使用 `ssh` 指令時行為相同。
+- 包含 v0.2.2 的全部功能與修正，並提供 Windows、macOS 與 Linux 安裝檔。
 
 ## Download / 下載安裝檔
 

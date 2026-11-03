@@ -292,5 +292,23 @@
   "identity.exists": "{path} ya existe y no se ha sobrescrito.",
   "identity.timeout": "Se agotó el tiempo de generación de la clave.",
   "identity.failed": "Error al generar la clave: {error}",
-  "identity.publishFailed": "No se pudo crear {path}. No se sobrescribirán archivos existentes."
+  "identity.publishFailed": "No se pudo crear {path}. No se sobrescribirán archivos existentes.",
+
+  "hostForm.auth": "Método de inicio de sesión",
+  "hostForm.authKey": "Identidad (clave)",
+  "hostForm.authPassword": "Usuario y contraseña",
+  "hostForm.passwordModeHint": "Escribe PreferredAuthentications password,keyboard-interactive y PubkeyAuthentication no en este bloque Host.",
+  "hostForm.password": "Contraseña",
+  "hostForm.passwordKeep": "Déjala vacía para conservar la contraseña guardada",
+  "hostForm.passwordAsk": "Déjala vacía para que se pida en cada conexión",
+  "hostForm.remember": "Recordar contraseña",
+  "hostForm.rememberHint": "Se guarda cifrada en el almacén de credenciales del sistema (Administrador de credenciales de Windows, Llavero de macOS o Linux Secret Service), nunca en un archivo de configuración. Si no se recuerda, se pedirá en cada conexión.",
+  "hostForm.passwordSaved": "Hay una contraseña guardada para este host",
+  "hostForm.forget": "Olvidar la contraseña guardada",
+  "hostForm.passwordInvalid": "La contraseña no puede estar vacía ni contener saltos de línea",
+  "err.credential": "No se puede acceder al almacén de credenciales del sistema: {error}",
+  "log.autoPassword": "Iniciando sesión con la contraseña guardada",
+  "log.savedPasswordRejected": "No se aceptó la contraseña guardada; se pide al usuario",
+  "log.passwordSaved": "Contraseña de «{alias}» guardada",
+  "log.passwordDeleted": "Contraseña guardada de «{alias}» eliminada"
 }

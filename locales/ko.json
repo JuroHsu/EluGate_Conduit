@@ -292,5 +292,23 @@
   "identity.exists": "{path} 파일이 이미 있어 덮어쓰지 않았습니다.",
   "identity.timeout": "키 생성 시간이 초과되었습니다.",
   "identity.failed": "키 생성 실패: {error}",
-  "identity.publishFailed": "{path} 파일을 만들 수 없습니다. 기존 파일은 덮어쓰지 않습니다."
+  "identity.publishFailed": "{path} 파일을 만들 수 없습니다. 기존 파일은 덮어쓰지 않습니다.",
+
+  "hostForm.auth": "로그인 방식",
+  "hostForm.authKey": "ID (키)",
+  "hostForm.authPassword": "사용자 이름과 비밀번호",
+  "hostForm.passwordModeHint": "이 Host 블록에 PreferredAuthentications password,keyboard-interactive와 PubkeyAuthentication no를 기록합니다.",
+  "hostForm.password": "비밀번호",
+  "hostForm.passwordKeep": "비워 두면 저장된 비밀번호를 유지합니다",
+  "hostForm.passwordAsk": "비워 두면 연결할 때마다 묻습니다",
+  "hostForm.remember": "비밀번호 기억",
+  "hostForm.rememberHint": "비밀번호는 시스템 자격 증명 저장소(Windows 자격 증명 관리자, macOS 키체인, Linux Secret Service)에 암호화되어 저장되며 설정 파일에는 기록되지 않습니다. 기억하지 않으면 연결할 때마다 묻습니다.",
+  "hostForm.passwordSaved": "이 호스트의 비밀번호가 저장되어 있습니다",
+  "hostForm.forget": "저장된 비밀번호 삭제",
+  "hostForm.passwordInvalid": "비밀번호는 비어 있거나 줄바꿈을 포함할 수 없습니다",
+  "err.credential": "시스템 자격 증명 저장소에 접근할 수 없습니다: {error}",
+  "log.autoPassword": "저장된 비밀번호로 로그인합니다",
+  "log.savedPasswordRejected": "저장된 비밀번호가 거부되어 사용자에게 묻습니다",
+  "log.passwordSaved": "\"{alias}\"의 비밀번호를 저장했습니다",
+  "log.passwordDeleted": "\"{alias}\"의 저장된 비밀번호를 삭제했습니다"
 }

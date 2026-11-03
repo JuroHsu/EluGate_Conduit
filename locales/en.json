@@ -292,5 +292,23 @@
   "identity.exists": "{path} already exists and was not overwritten.",
   "identity.timeout": "Key generation timed out.",
   "identity.failed": "Key generation failed: {error}",
-  "identity.publishFailed": "Could not create {path}. Existing files will not be overwritten."
+  "identity.publishFailed": "Could not create {path}. Existing files will not be overwritten.",
+
+  "hostForm.auth": "Sign-in method",
+  "hostForm.authKey": "Identity (key)",
+  "hostForm.authPassword": "User name and password",
+  "hostForm.passwordModeHint": "Writes PreferredAuthentications password,keyboard-interactive and PubkeyAuthentication no to this Host block.",
+  "hostForm.password": "Password",
+  "hostForm.passwordKeep": "Leave empty to keep the saved password",
+  "hostForm.passwordAsk": "Leave empty to be asked each time you connect",
+  "hostForm.remember": "Remember password",
+  "hostForm.rememberHint": "Stored encrypted in the system credential store (Windows Credential Manager, macOS Keychain or Linux Secret Service), never in a config file. If not remembered, you will be asked each time you connect.",
+  "hostForm.passwordSaved": "A password is saved for this host",
+  "hostForm.forget": "Forget saved password",
+  "hostForm.passwordInvalid": "The password must not be empty or contain line breaks",
+  "err.credential": "Cannot access the system credential store: {error}",
+  "log.autoPassword": "Signing in with the saved password",
+  "log.savedPasswordRejected": "The saved password was not accepted; asking the user instead",
+  "log.passwordSaved": "Saved the password for \"{alias}\"",
+  "log.passwordDeleted": "Removed the saved password for \"{alias}\""
 }

@@ -292,5 +292,23 @@
   "identity.exists": "{path} đã tồn tại và không bị ghi đè.",
   "identity.timeout": "Đã hết thời gian tạo khóa.",
   "identity.failed": "Không thể tạo khóa: {error}",
-  "identity.publishFailed": "Không thể tạo {path}. Các tệp hiện có sẽ không bị ghi đè."
+  "identity.publishFailed": "Không thể tạo {path}. Các tệp hiện có sẽ không bị ghi đè.",
+
+  "hostForm.auth": "Phương thức đăng nhập",
+  "hostForm.authKey": "Danh tính (khóa)",
+  "hostForm.authPassword": "Tên người dùng và mật khẩu",
+  "hostForm.passwordModeHint": "Ghi PreferredAuthentications password,keyboard-interactive và PubkeyAuthentication no vào khối Host này.",
+  "hostForm.password": "Mật khẩu",
+  "hostForm.passwordKeep": "Để trống để giữ mật khẩu đã lưu",
+  "hostForm.passwordAsk": "Để trống để được hỏi mỗi lần kết nối",
+  "hostForm.remember": "Ghi nhớ mật khẩu",
+  "hostForm.rememberHint": "Mật khẩu được mã hóa trong kho thông tin xác thực của hệ thống (Windows Credential Manager, macOS Keychain hoặc Linux Secret Service), không bao giờ ghi vào tệp cấu hình. Nếu không ghi nhớ, bạn sẽ được hỏi mỗi lần kết nối.",
+  "hostForm.passwordSaved": "Máy chủ này đã có mật khẩu được lưu",
+  "hostForm.forget": "Xóa mật khẩu đã lưu",
+  "hostForm.passwordInvalid": "Mật khẩu không được để trống hoặc chứa ký tự xuống dòng",
+  "err.credential": "Không truy cập được kho thông tin xác thực của hệ thống: {error}",
+  "log.autoPassword": "Đăng nhập bằng mật khẩu đã lưu",
+  "log.savedPasswordRejected": "Mật khẩu đã lưu không được chấp nhận; chuyển sang hỏi người dùng",
+  "log.passwordSaved": "Đã lưu mật khẩu cho \"{alias}\"",
+  "log.passwordDeleted": "Đã xóa mật khẩu đã lưu của \"{alias}\""
 }

@@ -292,5 +292,23 @@
   "identity.exists": "{path} ist bereits vorhanden und wurde nicht überschrieben.",
   "identity.timeout": "Zeitüberschreitung bei der Schlüsselerstellung.",
   "identity.failed": "Schlüsselerstellung fehlgeschlagen: {error}",
-  "identity.publishFailed": "{path} konnte nicht erstellt werden. Vorhandene Dateien werden nicht überschrieben."
+  "identity.publishFailed": "{path} konnte nicht erstellt werden. Vorhandene Dateien werden nicht überschrieben.",
+
+  "hostForm.auth": "Anmeldemethode",
+  "hostForm.authKey": "Identität (Schlüssel)",
+  "hostForm.authPassword": "Benutzername und Passwort",
+  "hostForm.passwordModeHint": "Schreibt PreferredAuthentications password,keyboard-interactive und PubkeyAuthentication no in diesen Host-Block.",
+  "hostForm.password": "Passwort",
+  "hostForm.passwordKeep": "Leer lassen, um das gespeicherte Passwort zu behalten",
+  "hostForm.passwordAsk": "Leer lassen, um bei jeder Verbindung gefragt zu werden",
+  "hostForm.remember": "Passwort speichern",
+  "hostForm.rememberHint": "Wird verschlüsselt im Anmeldeinformationsspeicher des Systems abgelegt (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund oder Linux Secret Service), nie in einer Konfigurationsdatei. Ohne Speichern wird bei jeder Verbindung gefragt.",
+  "hostForm.passwordSaved": "Für diesen Host ist ein Passwort gespeichert",
+  "hostForm.forget": "Gespeichertes Passwort entfernen",
+  "hostForm.passwordInvalid": "Das Passwort darf nicht leer sein und keine Zeilenumbrüche enthalten",
+  "err.credential": "Kein Zugriff auf den Anmeldeinformationsspeicher des Systems: {error}",
+  "log.autoPassword": "Anmeldung mit dem gespeicherten Passwort",
+  "log.savedPasswordRejected": "Das gespeicherte Passwort wurde abgelehnt; der Benutzer wird gefragt",
+  "log.passwordSaved": "Passwort für „{alias}“ gespeichert",
+  "log.passwordDeleted": "Gespeichertes Passwort für „{alias}“ entfernt"
 }

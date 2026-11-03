@@ -138,8 +138,10 @@ pub struct Core {
     cfg: Mutex<AppConfig>,
     slots: Mutex<HashMap<String, Slot>>,
     pub askpass: OnceLock<Arc<AskpassServer>>,
-    /// 測試連線使用的暫時名稱
-    temp_names: Mutex<HashMap<String, String>>,
+    /// 測試連線使用的暫時名稱與 SSH 主機別名
+    temp_names: Mutex<HashMap<String, (String, String)>>,
+    /// 本次連線嘗試中已自動送出記住的密碼；再次被詢問代表密碼不正確，改問使用者
+    auto_answered: Mutex<HashSet<String>>,
     auth_pending: Mutex<HashSet<String>>,
     auth_cancelled: Mutex<HashSet<String>>,
     open_failed: Mutex<HashMap<String, String>>,
@@ -195,6 +197,7 @@ impl Core {
             slots: Mutex::new(HashMap::new()),
             askpass: OnceLock::new(),
             temp_names: Mutex::new(HashMap::new()),
+            auto_answered: Mutex::new(HashSet::new()),
             auth_pending: Mutex::new(HashSet::new()),
             auth_cancelled: Mutex::new(HashSet::new()),
             open_failed: Mutex::new(HashMap::new()),
@@ -653,6 +656,7 @@ impl Core {
             Err(e) => return fail(att, ErrorKind::SshMissing, e.message),
         };
         self.auth_cancelled.lock().unwrap().remove(id);
+        self.auto_answered.lock().unwrap().remove(id);
 
         let mut cmd = proc::command(&ssh);
         // -vv 才會輸出通道開啟確認（open confirm），用來判斷目的服務是否可連接
@@ -899,7 +903,7 @@ impl Core {
         t.bind_address = "127.0.0.1".into();
         t.local_port = port;
         t.ssh_config_file = t.ssh_config_file.filter(|s| !s.trim().is_empty());
-        self.temp_names.lock().unwrap().insert(t.id.clone(), name.clone());
+        self.temp_names.lock().unwrap().insert(t.id.clone(), (name.clone(), t.ssh_host.clone()));
         self.log(Level::Info, None, tr!("log.testing", name = name));
 
         let cancel = CancellationToken::new();
@@ -964,10 +968,34 @@ impl Core {
 
 impl PromptSink for Core {
     fn tunnel_name(&self, tunnel_id: &str) -> Option<String> {
-        if let Some(n) = self.temp_names.lock().unwrap().get(tunnel_id) {
+        if let Some((n, _)) = self.temp_names.lock().unwrap().get(tunnel_id) {
             return Some(n.clone());
         }
         self.cfg.lock().unwrap().tunnels.iter().find(|t| t.id == tunnel_id).map(|t| t.name.clone())
+    }
+
+    fn auto_answer(&self, p: &Prompt) -> Option<String> {
+        if p.kind != crate::askpass::PromptKind::Password {
+            return None;
+        }
+        let alias = match self.temp_names.lock().unwrap().get(&p.tunnel_id) {
+            Some((_, host)) => host.clone(),
+            None => self.cfg.lock().unwrap().tunnels.iter().find(|t| t.id == p.tunnel_id)?.ssh_host.clone(),
+        };
+        let login = match crate::credentials::load(&alias) {
+            Ok(Some(l)) if l.matches_prompt(&p.message) => l,
+            Ok(_) => return None,
+            Err(e) => {
+                self.log(Level::Warn, Some(&p.tunnel_id), format!("{e:#}"));
+                return None;
+            }
+        };
+        if !self.auto_answered.lock().unwrap().insert(p.tunnel_id.clone()) {
+            self.log(Level::Warn, Some(&p.tunnel_id), tr!("log.savedPasswordRejected"));
+            return None;
+        }
+        self.log(Level::Info, Some(&p.tunnel_id), tr!("log.autoPassword"));
+        Some(login.password)
     }
 
     fn prompt_opened(&self, p: &Prompt) {

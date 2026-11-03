@@ -292,5 +292,23 @@
   "identity.exists": "{path} já existe e não foi sobrescrito.",
   "identity.timeout": "O tempo para gerar a chave se esgotou.",
   "identity.failed": "Falha ao gerar a chave: {error}",
-  "identity.publishFailed": "Não foi possível criar {path}. Arquivos existentes não serão sobrescritos."
+  "identity.publishFailed": "Não foi possível criar {path}. Arquivos existentes não serão sobrescritos.",
+
+  "hostForm.auth": "Método de login",
+  "hostForm.authKey": "Identidade (chave)",
+  "hostForm.authPassword": "Usuário e senha",
+  "hostForm.passwordModeHint": "Grava PreferredAuthentications password,keyboard-interactive e PubkeyAuthentication no neste bloco Host.",
+  "hostForm.password": "Senha",
+  "hostForm.passwordKeep": "Deixe vazio para manter a senha salva",
+  "hostForm.passwordAsk": "Deixe vazio para ser solicitado a cada conexão",
+  "hostForm.remember": "Lembrar senha",
+  "hostForm.rememberHint": "A senha é guardada criptografada no armazenamento de credenciais do sistema (Gerenciador de Credenciais do Windows, Chaves do macOS ou Linux Secret Service), nunca em um arquivo de configuração. Se não for lembrada, será solicitada a cada conexão.",
+  "hostForm.passwordSaved": "Há uma senha salva para este host",
+  "hostForm.forget": "Esquecer a senha salva",
+  "hostForm.passwordInvalid": "A senha não pode estar vazia nem conter quebras de linha",
+  "err.credential": "Não foi possível acessar o armazenamento de credenciais do sistema: {error}",
+  "log.autoPassword": "Entrando com a senha salva",
+  "log.savedPasswordRejected": "A senha salva não foi aceita; solicitando ao usuário",
+  "log.passwordSaved": "Senha de \"{alias}\" salva",
+  "log.passwordDeleted": "Senha salva de \"{alias}\" removida"
 }

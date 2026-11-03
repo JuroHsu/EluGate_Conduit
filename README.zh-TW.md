@@ -16,7 +16,7 @@ EluGate Conduit 是由 **伊露科技有限公司 Elu Technology Ltd.** 開發�
 
 ![繁體中文通道管理介面](docs/screenshots/tunnels-zh-TW.png)
 
-> 目前版本為 0.2.2，處於早期開發階段。Windows 11 為主要驗證平台；macOS 與 Linux 支援已實作，但尚未完成端到端驗證。詳見[目前狀態與限制](#目前狀態與限制)。
+> 目前版本為 0.3.0，處於早期開發階段。Windows 11 為主要驗證平台；macOS 與 Linux 支援已實作，但尚未完成端到端驗證。詳見[目前狀態與限制](#目前狀態與限制)。
 >
 > 截圖使用 Chromium 擷取專案實際 React 介面，搭配範例資料與模擬連線狀態，並非真實 SSH 連線。[截圖說明](docs/screenshots/README.md)。
 
@@ -31,6 +31,7 @@ EluGate Conduit 是由 **伊露科技有限公司 Elu Technology Ltd.** 開發�
 - **自動重連：**符合重試條件的連線失敗，依 2 → 5 → 10 → 20 → 30 → 60 秒間隔重試。
 - **Port 衝突處理：**偵測重疊監聽位址，並提供先停止衝突通道再切換的操作。
 - **驗證對話窗：**支援主機指紋確認、密碼與私鑰密碼提示。
+- **帳號密碼登入：**新增或編輯主機時，可選擇身分（金鑰）或帳號密碼。密碼預設在每次連線時詢問，也可選擇記住並存放於作業系統的認證儲存區。
 - **桌面整合：**單一實例、選用的登入時啟動、個別通道啟動時連接，以及跟隨系統的淺色／深色外觀。
 - **11 種介面語言：**英文、繁體中文、簡體中文、日文、韓文、西班牙文、法文、德文、巴西葡萄牙文、俄文及越南文。
 
@@ -75,6 +76,8 @@ Linux 發行套件以 Ubuntu 22.04 建置，提供 x64 `.deb`、`.rpm` 與 `.App
 目前 Windows 安裝檔尚無發行者簽章，macOS 僅使用 ad-hoc 簽章、尚未完成 Apple 公證；作業系統可能顯示警告或阻擋安裝／開啟。這些安裝包仍需完成下方所列的平台驗證。
 
 ### 建立第一條通道
+
+若要以密碼而非金鑰登入，請將登入方式選為「**帳號密碼**」。程式會在該 Host 區塊寫入 `PreferredAuthentications password,keyboard-interactive` 與 `PubkeyAuthentication no`，因此直接使用 `ssh` 指令時行為相同。勾選「**記住密碼**」後，密碼會加密存放於 Windows 認證管理員、macOS 鑰匙圈或 Linux Secret Service，不會寫入設定檔。只有當 OpenSSH 詢問該主機的 `帳號@主機` 密碼時才會自動填入，且每次連線嘗試只填一次；若被拒絕，程式會改為詢問你。
 
 若尚無金鑰，先點選「**SSH 主機 → 新增身分檔**」。程式使用 `ssh-keygen` 產生無密碼的 Ed25519 金鑰，顯示可複製的公鑰與檔案位置；請將公鑰安裝至伺服器的 `authorized_keys`。私鑰留在本機，不會上傳。若任一目標檔已存在，程式會顯示提示並保留原檔。
 
@@ -191,6 +194,7 @@ Rust 核心負責所有通道狀態，每條通道使用一個受管理的 OpenS
 | --- | --- |
 | `src-tauri/src/core.rs` | 通道生命週期、重連、切換與目的服務檢查 |
 | `src-tauri/src/askpass.rs` | 透過帶 token 驗證的 loopback 通道橋接 SSH 驗證提示 |
+| `src-tauri/src/credentials.rs` | 將記住的主機密碼存放於作業系統認證儲存區 |
 | `src-tauri/src/proc.rs` | 程序所有權與清理 |
 | `src-tauri/src/ssh_config.rs` | 主機探索、有效設定、差異預覽與備份 |
 | `src-tauri/src/model.rs` | 設定儲存、驗證與版本遷移 |

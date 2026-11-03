@@ -292,5 +292,23 @@
   "identity.exists": "{path} 已存在，未覆寫原有檔案。",
   "identity.timeout": "產生金鑰逾時。",
   "identity.failed": "產生金鑰失敗：{error}",
-  "identity.publishFailed": "無法建立 {path}，不會覆寫既有檔案。"
+  "identity.publishFailed": "無法建立 {path}，不會覆寫既有檔案。",
+
+  "hostForm.auth": "登入方式",
+  "hostForm.authKey": "身分（金鑰）",
+  "hostForm.authPassword": "帳號密碼",
+  "hostForm.passwordModeHint": "會在此 Host 區塊寫入 PreferredAuthentications password,keyboard-interactive 與 PubkeyAuthentication no。",
+  "hostForm.password": "密碼",
+  "hostForm.passwordKeep": "留空則保留已儲存的密碼",
+  "hostForm.passwordAsk": "留空則每次連線時詢問",
+  "hostForm.remember": "記住密碼",
+  "hostForm.rememberHint": "密碼加密存放在系統的認證儲存區（Windows 認證管理員、macOS 鑰匙圈或 Linux Secret Service），不會寫入設定檔。不記住則每次連線時詢問。",
+  "hostForm.passwordSaved": "此主機已儲存密碼",
+  "hostForm.forget": "清除已儲存的密碼",
+  "hostForm.passwordInvalid": "密碼不可空白或包含換行",
+  "err.credential": "無法存取系統認證儲存區：{error}",
+  "log.autoPassword": "使用已儲存的密碼登入",
+  "log.savedPasswordRejected": "已儲存的密碼未被接受，改為詢問使用者",
+  "log.passwordSaved": "已儲存「{alias}」的密碼",
+  "log.passwordDeleted": "已清除「{alias}」的密碼"
 }

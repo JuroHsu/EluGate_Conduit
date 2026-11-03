@@ -292,5 +292,23 @@
   "identity.exists": "{path} は既に存在します。上書きしていません。",
   "identity.timeout": "鍵の作成がタイムアウトしました。",
   "identity.failed": "鍵の作成に失敗しました：{error}",
-  "identity.publishFailed": "{path} を作成できません。既存のファイルは上書きしません。"
+  "identity.publishFailed": "{path} を作成できません。既存のファイルは上書きしません。",
+
+  "hostForm.auth": "ログイン方法",
+  "hostForm.authKey": "ID（鍵）",
+  "hostForm.authPassword": "ユーザー名とパスワード",
+  "hostForm.passwordModeHint": "この Host ブロックに PreferredAuthentications password,keyboard-interactive と PubkeyAuthentication no を書き込みます。",
+  "hostForm.password": "パスワード",
+  "hostForm.passwordKeep": "空欄の場合は保存済みのパスワードを維持します",
+  "hostForm.passwordAsk": "空欄の場合は接続のたびに入力を求めます",
+  "hostForm.remember": "パスワードを記憶する",
+  "hostForm.rememberHint": "パスワードはシステムの資格情報ストア（Windows 資格情報マネージャー、macOS キーチェーン、Linux Secret Service）に暗号化して保存され、設定ファイルには書き込まれません。記憶しない場合は接続のたびに入力を求めます。",
+  "hostForm.passwordSaved": "このホストのパスワードは保存済みです",
+  "hostForm.forget": "保存済みのパスワードを削除",
+  "hostForm.passwordInvalid": "パスワードは空欄にできず、改行も含められません",
+  "err.credential": "システムの資格情報ストアにアクセスできません：{error}",
+  "log.autoPassword": "保存済みのパスワードでログインします",
+  "log.savedPasswordRejected": "保存済みのパスワードが受け付けられなかったため、ユーザーに入力を求めます",
+  "log.passwordSaved": "「{alias}」のパスワードを保存しました",
+  "log.passwordDeleted": "「{alias}」のパスワードを削除しました"
 }

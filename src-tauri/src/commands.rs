@@ -188,6 +188,41 @@ pub async fn save_ssh_config(
     Ok(backup.map(|b| b.display().to_string()))
 }
 
+// ───────────── 主機密碼 ─────────────
+
+#[tauri::command]
+pub fn has_host_password(alias: String) -> CmdResult<bool> {
+    Ok(crate::credentials::load(&alias)?.is_some())
+}
+
+/// 記住主機密碼；同時記下 ssh -G 解析出的帳號與主機，只在相同目標的提示時自動回答
+#[tauri::command]
+pub async fn set_host_password(core: Core_<'_>, alias: String, password: String, path: Option<String>) -> CmdResult<()> {
+    if password.is_empty() || password.contains(['\r', '\n']) {
+        return Err(CmdError::new("validation", crate::tr!("hostForm.passwordInvalid")));
+    }
+    let ssh = core.ssh_path()?;
+    let p = config_path(&core, path);
+    let cfg = p.exists().then_some(p);
+    let eff: std::collections::HashMap<_, _> = ssh_config::effective(&ssh, &alias, cfg.as_deref()).await?.into_iter().collect();
+    let login = crate::credentials::SavedLogin {
+        user: eff.get("user").cloned().unwrap_or_default(),
+        host: eff.get("hostname").cloned().unwrap_or_else(|| alias.clone()),
+        password,
+    };
+    crate::credentials::save(&alias, &login)?;
+    core.log(Level::Info, None, crate::tr!("log.passwordSaved", alias = alias));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn delete_host_password(core: Core_, alias: String) -> CmdResult<()> {
+    if crate::credentials::delete(&alias)? {
+        core.log(Level::Info, None, crate::tr!("log.passwordDeleted", alias = alias));
+    }
+    Ok(())
+}
+
 // ───────────── 環境與偏好 ─────────────
 
 #[tauri::command]

@@ -112,6 +112,8 @@ pub struct AskpassServer {
 /// 由核心實作：顯示提示、更新通道狀態
 pub trait PromptSink: Send + Sync + 'static {
     fn tunnel_name(&self, tunnel_id: &str) -> Option<String>;
+    /// 可自動回答時（例如已記住的密碼）回傳答案，不顯示對話窗
+    fn auto_answer(&self, prompt: &Prompt) -> Option<String>;
     fn prompt_opened(&self, prompt: &Prompt);
     fn prompt_closed(&self, prompt: &Prompt, answered: bool);
 }
@@ -153,14 +155,20 @@ impl AskpassServer {
             kind: classify(&req.prompt, &req.kind),
             message: req.prompt.trim().to_string(),
         };
-        let (tx, rx) = oneshot::channel();
-        self.pending.lock().unwrap().insert(prompt.id.clone(), (prompt.clone(), tx));
-        sink.prompt_opened(&prompt);
-
-        // 使用者五分鐘內未回應視為取消，避免 ssh 無限等待
-        let answer = tokio::time::timeout(std::time::Duration::from_secs(300), rx).await.ok().and_then(|r| r.ok()).flatten();
-        self.pending.lock().unwrap().remove(&prompt.id);
-        sink.prompt_closed(&prompt, answer.is_some());
+        let answer = match sink.auto_answer(&prompt) {
+            Some(value) => Some(value),
+            None => {
+                let (tx, rx) = oneshot::channel();
+                self.pending.lock().unwrap().insert(prompt.id.clone(), (prompt.clone(), tx));
+                sink.prompt_opened(&prompt);
+                // 使用者五分鐘內未回應視為取消，避免 ssh 無限等待
+                let answer =
+                    tokio::time::timeout(std::time::Duration::from_secs(300), rx).await.ok().and_then(|r| r.ok()).flatten();
+                self.pending.lock().unwrap().remove(&prompt.id);
+                sink.prompt_closed(&prompt, answer.is_some());
+                answer
+            }
+        };
 
         let resp = Response { ok: answer.is_some(), value: answer.unwrap_or_default() };
         let mut out = serde_json::to_string(&resp).unwrap_or_default();

@@ -97,6 +97,8 @@ export interface HostForm {
   port: string;
   identityFile: string;
   proxyJump: string;
+  /** key：金鑰／agent；password：帳號密碼 */
+  auth: "key" | "password";
 }
 
 export interface Identity {
@@ -176,6 +178,10 @@ export const api = {
   setAutostart: (enabled: boolean) => invoke<void>("set_autostart", { enabled }),
   generateIdentity: () => invoke<Identity>("generate_identity"),
   selectIdentityFile: () => invoke<string | null>("select_identity_file"),
+  hasHostPassword: (alias: string) => invoke<boolean>("has_host_password", { alias }),
+  setHostPassword: (alias: string, password: string, path?: string | null) =>
+    invoke<void>("set_host_password", { alias, password, path: path ?? null }),
+  deleteHostPassword: (alias: string) => invoke<void>("delete_host_password", { alias }),
   getPrompt: (id: string) => invoke<Prompt | null>("get_prompt", { id }),
   answerPrompt: (id: string, value: string | null) => invoke<boolean>("answer_prompt", { id, value }),
   showMain: () => invoke<void>("show_main"),

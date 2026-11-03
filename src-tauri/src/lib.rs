@@ -1,6 +1,7 @@
 pub mod askpass;
 mod autostart;
 mod commands;
+mod credentials;
 pub mod i18n;
 pub mod core;
 mod logs;
@@ -109,6 +110,9 @@ pub fn run() {
             commands::preview_host_form,
             commands::preview_ssh_config,
             commands::save_ssh_config,
+            commands::has_host_password,
+            commands::set_host_password,
+            commands::delete_host_password,
             commands::generate_identity,
             commands::select_identity_file,
             commands::get_env,

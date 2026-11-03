@@ -292,5 +292,23 @@
   "identity.exists": "{path} existe déjà et n’a pas été écrasé.",
   "identity.timeout": "La génération de la clé a expiré.",
   "identity.failed": "Échec de la génération de la clé : {error}",
-  "identity.publishFailed": "Impossible de créer {path}. Les fichiers existants ne seront pas écrasés."
+  "identity.publishFailed": "Impossible de créer {path}. Les fichiers existants ne seront pas écrasés.",
+
+  "hostForm.auth": "Méthode de connexion",
+  "hostForm.authKey": "Identité (clé)",
+  "hostForm.authPassword": "Nom d'utilisateur et mot de passe",
+  "hostForm.passwordModeHint": "Écrit PreferredAuthentications password,keyboard-interactive et PubkeyAuthentication no dans ce bloc Host.",
+  "hostForm.password": "Mot de passe",
+  "hostForm.passwordKeep": "Laisser vide pour conserver le mot de passe enregistré",
+  "hostForm.passwordAsk": "Laisser vide pour le saisir à chaque connexion",
+  "hostForm.remember": "Mémoriser le mot de passe",
+  "hostForm.rememberHint": "Il est chiffré dans le magasin d'identifiants du système (Gestionnaire d'identification Windows, Trousseau macOS ou Linux Secret Service), jamais dans un fichier de configuration. Sinon, il sera demandé à chaque connexion.",
+  "hostForm.passwordSaved": "Un mot de passe est enregistré pour cet hôte",
+  "hostForm.forget": "Oublier le mot de passe enregistré",
+  "hostForm.passwordInvalid": "Le mot de passe ne doit pas être vide ni contenir de saut de ligne",
+  "err.credential": "Impossible d'accéder au magasin d'identifiants du système : {error}",
+  "log.autoPassword": "Connexion avec le mot de passe enregistré",
+  "log.savedPasswordRejected": "Le mot de passe enregistré a été refusé ; demande à l'utilisateur",
+  "log.passwordSaved": "Mot de passe de « {alias} » enregistré",
+  "log.passwordDeleted": "Mot de passe enregistré de « {alias} » supprimé"
 }
