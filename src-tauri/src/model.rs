@@ -140,26 +140,31 @@ impl Store {
         Self { path: data_dir.join("config.json") }
     }
 
-    /// 讀取設定；檔案損毀時另存備份並回傳預設值與警告
+    fn backup_path(&self) -> PathBuf {
+        self.path.with_extension("json.bak")
+    }
+
+    fn parse(path: &Path) -> Option<Result<AppConfig>> {
+        let text = std::fs::read_to_string(path).ok()?;
+        Some(serde_json::from_str::<serde_json::Value>(&text).map_err(anyhow::Error::from).and_then(migrate))
+    }
+
+    /// 讀取設定；檔案損毀時另存備份，改用上一份正常的設定（沒有則用預設值）並回傳警告
     pub fn load(&self) -> (AppConfig, Option<String>) {
-        let text = match std::fs::read_to_string(&self.path) {
-            Ok(t) => t,
-            Err(_) => return (AppConfig::default(), None),
+        let e = match Self::parse(&self.path) {
+            None => return (AppConfig::default(), None),
+            Some(Ok(cfg)) => return (cfg, None),
+            Some(Err(e)) => e,
         };
-        match serde_json::from_str::<serde_json::Value>(&text)
-            .map_err(anyhow::Error::from)
-            .and_then(migrate)
-        {
-            Ok(cfg) => (cfg, None),
-            Err(e) => {
-                let backup = self.path.with_extension(format!(
-                    "broken-{}.json",
-                    chrono::Local::now().format("%Y%m%d-%H%M%S")
-                ));
-                let _ = std::fs::copy(&self.path, &backup);
-                (AppConfig::default(), Some(crate::tr!("config.loadFailed", error = e, path = backup.display())))
-            }
+        let broken = self.path.with_extension(format!(
+            "broken-{}.json",
+            chrono::Local::now().format("%Y%m%d-%H%M%S")
+        ));
+        let _ = std::fs::copy(&self.path, &broken);
+        if let Some(Ok(cfg)) = Self::parse(&self.backup_path()) {
+            return (cfg, Some(crate::tr!("config.restoredFromBackup", error = e, path = broken.display())));
         }
+        (AppConfig::default(), Some(crate::tr!("config.loadFailed", error = e, path = broken.display())))
     }
 
     pub fn save(&self, cfg: &AppConfig) -> Result<()> {
@@ -167,8 +172,22 @@ impl Store {
             std::fs::create_dir_all(dir)?;
         }
         let tmp = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(cfg)?)?;
+        {
+            use std::io::Write;
+            // 確實寫入磁碟後才替換，避免斷電時留下空檔或半個檔案
+            let mut f = std::fs::File::create(&tmp)?;
+            f.write_all(&serde_json::to_vec_pretty(cfg)?)?;
+            f.sync_all()?;
+        }
+        // 保留上一份可正常讀取的設定，供主檔損毀時復原
+        if matches!(Self::parse(&self.path), Some(Ok(_))) {
+            let _ = std::fs::copy(&self.path, self.backup_path());
+        }
         std::fs::rename(&tmp, &self.path).with_context(|| crate::tr!("config.saveFailed"))?;
+        #[cfg(unix)]
+        if let Some(dir) = self.path.parent() {
+            let _ = std::fs::File::open(dir).and_then(|d| d.sync_all());
+        }
         Ok(())
     }
 }
@@ -272,6 +291,20 @@ mod tests {
         assert!(!binds_overlap(&t("127.0.0.1", 16000), &t("127.0.0.2", 16000)));
         assert!(!binds_overlap(&t("127.0.0.1", 16000), &t("127.0.0.1", 16001)));
         assert!(!binds_overlap(&t("0.0.0.0", 16000), &t("::1", 16000)));
+    }
+
+    #[test]
+    fn restores_last_good_config_when_main_file_is_broken() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path());
+        let mut cfg = AppConfig::default();
+        cfg.tunnels.push(t("127.0.0.1", 16000));
+        store.save(&cfg).unwrap();
+        store.save(&cfg).unwrap();
+        std::fs::write(dir.path().join("config.json"), "").unwrap();
+        let (loaded, warning) = store.load();
+        assert_eq!(loaded.tunnels.len(), 1);
+        assert!(warning.is_some());
     }
 
     #[test]

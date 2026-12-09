@@ -103,6 +103,11 @@ fn classify(prompt: &str, kind: &str) -> PromptKind {
     }
 }
 
+/// 以固定時間比對 token，避免從回應時間推測內容
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
 pub struct AskpassServer {
     pub addr: String,
     pub token: String,
@@ -144,7 +149,7 @@ impl AskpassServer {
         let mut line = String::new();
         tokio::io::BufReader::new(r).read_line(&mut line).await?;
         let Ok(req) = serde_json::from_str::<Request>(&line) else { return Ok(()) };
-        if req.token != self.token {
+        if !constant_time_eq(req.token.as_bytes(), self.token.as_bytes()) {
             return Ok(());
         }
         let Some(tunnel_name) = sink.tunnel_name(&req.tunnel_id) else { return Ok(()) };
@@ -205,5 +210,18 @@ impl AskpassServer {
         for id in ids {
             self.answer(&id, None);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compares_tokens_exactly() {
+        assert!(constant_time_eq(b"abc", b"abc"));
+        assert!(!constant_time_eq(b"abc", b"abd"));
+        assert!(!constant_time_eq(b"abc", b"abcd"));
+        assert!(!constant_time_eq(b"", b"a"));
     }
 }
