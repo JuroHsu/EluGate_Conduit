@@ -5,14 +5,16 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 
 const language = new URLSearchParams(location.search).get("lang") === "zh-TW" ? "zh-TW" : "en";
 const at = "2026-10-20T12:00:00Z";
-const views = [
-  ["web", "Web Dashboard", "demo-web", 16000, 80, "connected"],
-  ["db", "PostgreSQL", "demo-db", 15432, 5432, "disconnected"],
-  ["cache", "Redis", "demo-cache", 16379, 6379, "disconnected"],
-].map(([id, name, sshHost, localPort, destPort, status]) => ({
+const forward = (localPort: number, destPort: number) =>
+  ({ bindAddress: "127.0.0.1", localPort, destHost: "127.0.0.1", destPort });
+const views = ([
+  ["web", "Web Dashboard", "demo-web", [forward(16000, 80), forward(16443, 443)], "connected"],
+  ["db", "PostgreSQL", "demo-db", [forward(15432, 5432)], "disconnected"],
+  ["cache", "Redis", "demo-cache", [forward(16379, 6379)], "disconnected"],
+] as const).map(([id, name, sshHost, forwards, status]) => ({
   tunnel: {
-    id, name, sshHost, localPort, destPort,
-    sshConfigFile: null, bindAddress: "127.0.0.1", destHost: "127.0.0.1",
+    id, name, sshHost, forwards: [...forwards],
+    sshConfigFile: null,
     autoReconnect: true, connectOnLaunch: false,
   },
   runtime: { status, since: at, attempt: 0, connectedAt: status === "connected" ? at : null },

@@ -9,15 +9,21 @@ export type Status =
   | "stopping"
   | "failed";
 
+/** 單一本機轉發：bindAddress:localPort → destHost:destPort */
+export interface Forward {
+  bindAddress: string;
+  localPort: number;
+  destHost: string;
+  destPort: number;
+}
+
 export interface Tunnel {
   id: string;
   name: string;
   sshHost: string;
   sshConfigFile?: string | null;
-  bindAddress: string;
-  localPort: number;
-  destHost: string;
-  destPort: number;
+  /** 共用同一條 SSH 連線的所有轉發 */
+  forwards: Forward[];
   autoReconnect: boolean;
   connectOnLaunch: boolean;
 }
@@ -197,11 +203,20 @@ export function errMsg(e: unknown): string {
 
 export const isActive = (s: Status) => s !== "disconnected" && s !== "failed";
 
-export const endpoint = (t: Pick<Tunnel, "bindAddress" | "localPort">) =>
+export const endpoint = (t: Pick<Forward, "bindAddress" | "localPort">) =>
   `${t.bindAddress.includes(":") ? `[${t.bindAddress}]` : t.bindAddress}:${t.localPort}`;
 
-export const destination = (t: Pick<Tunnel, "destHost" | "destPort">) =>
+export const destination = (t: Pick<Forward, "destHost" | "destPort">) =>
   `${t.destHost.includes(":") ? `[${t.destHost}]` : t.destHost}:${t.destPort}`;
+
+export const forwardSpec = (f: Forward) => `${endpoint(f)}:${destination(f)}`;
+
+/** 新增一組轉發：沿用上一組的位址，port 往後遞增 */
+export function nextForward(prev?: Forward): Forward {
+  if (!prev) return { bindAddress: "127.0.0.1", localPort: 16000, destHost: "127.0.0.1", destPort: 80 };
+  const bump = (p: number) => (p > 0 && p < 65535 ? p + 1 : 0);
+  return { ...prev, localPort: bump(prev.localPort), destPort: bump(prev.destPort) };
+}
 
 export function newTunnel(): Tunnel {
   return {
@@ -209,10 +224,7 @@ export function newTunnel(): Tunnel {
     name: "",
     sshHost: "",
     sshConfigFile: null,
-    bindAddress: "127.0.0.1",
-    localPort: 16000,
-    destHost: "127.0.0.1",
-    destPort: 80,
+    forwards: [nextForward()],
     autoReconnect: true,
     connectOnLaunch: false,
   };

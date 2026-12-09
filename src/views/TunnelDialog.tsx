@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { api, errMsg, type CmdError, type HostEntry, type TestResult, type Tunnel, type Validation } from "../api";
+import {
+  api,
+  errMsg,
+  forwardSpec,
+  nextForward,
+  type CmdError,
+  type Forward,
+  type HostEntry,
+  type TestResult,
+  type Tunnel,
+  type Validation,
+} from "../api";
 import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n";
 
@@ -45,6 +56,13 @@ export function TunnelDialog({ initial, running, onClose }: { initial: Tunnel; r
     setT((x) => ({ ...x, [k]: v }));
     setTest(null);
   };
+  const setForward = (i: number, patch: Partial<Forward>) =>
+    set(
+      "forwards",
+      t.forwards.map((f, j) => (j === i ? { ...f, ...patch } : f)),
+    );
+  const addForward = () => set("forwards", [...t.forwards, nextForward(t.forwards[t.forwards.length - 1])]);
+  const removeForward = (i: number) => set("forwards", t.forwards.filter((_, j) => j !== i));
   const port = (s: string) => {
     const n = Number(s.replace(/\D/g, ""));
     return Number.isFinite(n) ? Math.min(n, 65535) : 0;
@@ -140,31 +158,86 @@ export function TunnelDialog({ initial, running, onClose }: { initial: Tunnel; r
           </>,
           effectiveText(),
         )}
-        <div className="field-row">
-          {field(
-            "bindAddress",
-            tr("field.bind"),
-            <input value={t.bindAddress} onChange={(e) => set("bindAddress", e.target.value)} spellCheck={false} />,
-            tr("field.bindHint"),
-          )}
-          {field(
-            "localPort",
-            tr("field.localPort"),
-            <input inputMode="numeric" value={t.localPort || ""} onChange={(e) => set("localPort", port(e.target.value))} />,
-            tr("field.localPortHint"),
-          )}
-        </div>
-        <div className="field-row">
-          {field(
-            "destHost",
-            tr("field.destHost"),
-            <input value={t.destHost} onChange={(e) => set("destHost", e.target.value)} spellCheck={false} />,
-            tr("field.destHostHint"),
-          )}
-          {field(
-            "destPort",
-            tr("field.destPort"),
-            <input inputMode="numeric" value={t.destPort || ""} onChange={(e) => set("destPort", port(e.target.value))} />,
+        <div className={`forwards ${err("forwards") ? "has-error" : ""}`}>
+          <div className="forwards-head">
+            <span className="field-label">{tr("field.forwards")}</span>
+            <button type="button" className="small" onClick={addForward}>
+              {tr("field.addForward")}
+            </button>
+          </div>
+          <div className="forward-grid" role="table" aria-label={tr("field.forwards")}>
+            <div className="forward-row forward-labels" role="row">
+              <span role="columnheader" title={tr("field.bindHint")}>{tr("field.bind")}</span>
+              <span role="columnheader" title={tr("field.localPortHint")}>{tr("field.localPort")}</span>
+              <span aria-hidden />
+              <span role="columnheader" title={tr("field.destHostHint")}>{tr("field.destHost")}</span>
+              <span role="columnheader">{tr("field.destPort")}</span>
+              <span aria-hidden />
+            </div>
+            {t.forwards.map((f, i) => {
+              const k = (name: keyof Forward) => `forwards.${i}.${name}`;
+              const cls = (name: keyof Forward) => (err(k(name)) ? "invalid" : undefined);
+              const rowErrors = (["bindAddress", "localPort", "destHost", "destPort"] as const)
+                .map((n) => err(k(n)))
+                .filter((m, idx, all): m is string => !!m && all.indexOf(m) === idx);
+              return (
+                <div key={i} className="forward-item" role="row">
+                  <div className="forward-row">
+                    <input
+                      className={cls("bindAddress")}
+                      aria-label={tr("field.bind")}
+                      value={f.bindAddress}
+                      onChange={(e) => setForward(i, { bindAddress: e.target.value })}
+                      spellCheck={false}
+                    />
+                    <input
+                      className={cls("localPort")}
+                      aria-label={tr("field.localPort")}
+                      inputMode="numeric"
+                      value={f.localPort || ""}
+                      onChange={(e) => setForward(i, { localPort: port(e.target.value) })}
+                    />
+                    <span className="forward-arrow" aria-hidden>
+                      →
+                    </span>
+                    <input
+                      className={cls("destHost")}
+                      aria-label={tr("field.destHost")}
+                      value={f.destHost}
+                      onChange={(e) => setForward(i, { destHost: e.target.value })}
+                      spellCheck={false}
+                    />
+                    <input
+                      className={cls("destPort")}
+                      aria-label={tr("field.destPort")}
+                      inputMode="numeric"
+                      value={f.destPort || ""}
+                      onChange={(e) => setForward(i, { destPort: port(e.target.value) })}
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title={tr("field.removeForward")}
+                      aria-label={tr("field.removeForward")}
+                      disabled={t.forwards.length <= 1}
+                      onClick={() => removeForward(i)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {rowErrors.map((m) => (
+                    <span key={m} className="field-error">
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+          {err("forwards") ? (
+            <span className="field-error">{err("forwards")}</span>
+          ) : (
+            <span className="field-hint">{tr("field.forwardsHint")}</span>
           )}
         </div>
         <details className="advanced">
@@ -193,7 +266,8 @@ export function TunnelDialog({ initial, running, onClose }: { initial: Tunnel; r
       <div className="cmd-preview">
         <span className="muted">{tr("tunnel.equivalent")}</span>
         <code>
-          ssh -N -L {t.bindAddress}:{t.localPort}:{t.destHost}:{t.destPort} {t.sshHost || "<host>"}
+          ssh -N {t.forwards.map((f) => `-L ${forwardSpec(f)} `).join("")}
+          {t.sshHost || "<host>"}
         </code>
       </div>
 

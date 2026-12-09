@@ -549,6 +549,61 @@ input:disabled {
 .has-error input {
   border-color: var(--err);
 }
+/* 一個通道內的多組轉發 */
+.forwards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.forwards-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.forwards-head button {
+  padding: 4px 10px;
+}
+.forward-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.forward-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.forward-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(64px, 0.55fr) 14px minmax(0, 1.2fr) minmax(64px, 0.55fr) 30px;
+  gap: 8px;
+  align-items: center;
+}
+.forward-labels {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.forward-arrow {
+  color: var(--muted);
+  text-align: center;
+}
+input.invalid {
+  border-color: var(--err);
+}
+.forward-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.forward-list > * {
+  line-height: 20px;
+}
+.multiline {
+  white-space: pre-line;
+}
 .check {
   display: inline-flex;
   align-items: center;

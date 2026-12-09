@@ -23,6 +23,7 @@ Built with **Rust**, **Tauri 2**, **React**, and **TypeScript**, it uses your sy
 ## Features
 
 - **Saved local forwards:** create, edit, duplicate, connect, and stop individual tunnels.
+- **Several ports per host:** one tunnel can hold multiple `-L` forwards (for example 1433 and 3389 on the same server) over a single SSH connection, so you sign in once and duplicate local ports are rejected before connecting. Configurations from earlier versions are converted automatically.
 - **Quick access:** control tunnels from the system tray panel; closing the main window keeps connections running.
 - **Existing SSH configuration:** use Host aliases, identity files, SSH agent authentication, and `ProxyJump` through OpenSSH.
 - **Host editor:** inspect effective settings with `ssh -G`, preview changes, and create a backup before saving. Detects external file changes.
