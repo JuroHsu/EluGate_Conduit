@@ -17,7 +17,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::askpass::{self, AskpassServer, Prompt, PromptSink};
 use crate::logs::{Level, Logger};
-use crate::model::{self, AppConfig, Store, Tunnel};
+use crate::model::{self, AppConfig, Forward, Store, Tunnel};
 use crate::{proc, ssh_bin, tr};
 
 const ESTABLISH_TIMEOUT: Duration = Duration::from_secs(45);
@@ -316,8 +316,10 @@ impl Core {
     pub fn save_tunnel(&self, mut t: Tunnel) -> CmdResult<Tunnel> {
         t.name = t.name.trim().to_string();
         t.ssh_host = t.ssh_host.trim().to_string();
-        t.dest_host = t.dest_host.trim().to_string();
-        t.bind_address = t.bind_address.trim().to_string();
+        for f in &mut t.forwards {
+            f.dest_host = f.dest_host.trim().to_string();
+            f.bind_address = f.bind_address.trim().to_string();
+        }
         t.ssh_config_file = t.ssh_config_file.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
         let v = self.validate(&t);
         if !v.errors.is_empty() {
@@ -391,10 +393,11 @@ impl Core {
             .filter(|(id, s)| *id != &t.id && s.rt.status.active())
             .filter_map(|(id, s)| {
                 let a = s.rt.applied.as_ref()?;
-                model::binds_overlap(a, t).then(|| ConflictInfo {
+                let endpoints = model::overlapping_endpoints(t, a);
+                (!endpoints.is_empty()).then(|| ConflictInfo {
                     id: id.clone(),
                     name: names.get(id).cloned().unwrap_or_default(),
-                    endpoint: a.local_endpoint(),
+                    endpoint: endpoints.join(", "),
                 })
             })
             .collect()
@@ -415,7 +418,7 @@ impl Core {
         if !conflicts.is_empty() {
             let mut e = CmdError::new(
                 "conflict",
-                tr!("err.conflict", endpoint = t.local_endpoint(), name = conflicts[0].name),
+                tr!("err.conflict", endpoint = conflicts[0].endpoint, name = conflicts[0].name),
             );
             e.conflicts = Some(conflicts);
             return Err(e);
@@ -436,7 +439,7 @@ impl Core {
             slot.cancel = Some(cancel.clone());
             slot.task = Some(tokio::spawn(self.clone().supervise(t.clone(), cancel)));
         }
-        self.log(Level::Info, Some(id), tr!("log.connecting", name = t.name, endpoint = t.local_endpoint(), host = t.ssh_host));
+        self.log(Level::Info, Some(id), tr!("log.connecting", name = t.name, endpoint = t.local_endpoints(), host = t.ssh_host));
         self.emit_state();
         Ok(())
     }
@@ -674,7 +677,9 @@ impl Core {
         ] {
             cmd.arg("-o").arg(opt);
         }
-        cmd.arg("-L").arg(t.forward_spec());
+        for f in &t.forwards {
+            cmd.arg("-L").arg(f.spec());
+        }
         if let Some(f) = t.ssh_config_file.as_deref().filter(|f| !f.is_empty()) {
             cmd.arg("-F").arg(f);
         }
@@ -784,7 +789,9 @@ impl Core {
                             att.outcome = Outcome::Tested(dest);
                             return att;
                         }
-                        self.log(Level::Info, Some(id), tr!("log.established", endpoint = t.local_endpoint(), dest = format!("{}:{}", t.dest_host, t.dest_port)));
+                        for f in &t.forwards {
+                            self.log(Level::Info, Some(id), tr!("log.established", endpoint = f.local_endpoint(), dest = f.destination()));
+                        }
                         self.set_rt(id, |rt| {
                             rt.status = Status::Connected;
                             rt.message = None;
@@ -841,18 +848,34 @@ impl Core {
         Some(check)
     }
 
+    /// 依序檢查每組轉發的目的服務；全部可連接才算成功，訊息列出每組結果（失敗時只列失敗者）
+    async fn check_destination_raw(&self, id: &str, t: &Tunnel) -> DestCheck {
+        let mut results = vec![];
+        for f in &t.forwards {
+            results.push(self.check_forward(id, f).await);
+        }
+        let ok = results.iter().all(|(ok, _)| *ok);
+        let message = results
+            .into_iter()
+            .filter(|(r, _)| ok || !*r)
+            .map(|(_, m)| m)
+            .collect::<Vec<_>>()
+            .join("\n");
+        DestCheck { ok, message, at: now() }
+    }
+
     /// 透過本機入口開啟一條連線，等待 ssh 回報該通道的結果：
     /// 伺服器確認開啟（open confirm）代表目的服務已接受 TCP 連線；
     /// open failed 或本機連線被關閉代表目的服務無法連接。
-    async fn check_destination_raw(&self, id: &str, t: &Tunnel) -> DestCheck {
+    /// 同一通道的多組轉發必須逐一檢查，因為 ssh 的回報無法區分是哪個入口。
+    async fn check_forward(&self, id: &str, f: &Forward) -> (bool, String) {
         self.open_failed.lock().unwrap().remove(id);
         self.open_confirmed.lock().unwrap().remove(id);
-        let result = |ok: bool, message: String| DestCheck { ok, message, at: now() };
-        let target = format!("{}:{}", t.dest_host, t.dest_port);
-        let addr = (t.probe_address(), t.local_port);
+        let target = f.destination();
+        let addr = (f.probe_address(), f.local_port);
         let stream = tokio::time::timeout(Duration::from_secs(3), tokio::net::TcpStream::connect(addr)).await;
         let Ok(Ok(mut stream)) = stream else {
-            return result(false, tr!("dest.localUnreachable", endpoint = t.local_endpoint()));
+            return (false, tr!("dest.localUnreachable", endpoint = f.local_endpoint()));
         };
         // 部分伺服器（例如 Windows 版 sshd）會先確認通道、之後才回報連線失敗，
         // 因此確認後仍須觀察一段時間，期間連線被關閉即視為失敗
@@ -862,13 +885,13 @@ impl Core {
         let mut buf = [0u8; 64];
         while Instant::now() < deadline {
             if let Some(m) = self.open_failed.lock().unwrap().get(id).cloned() {
-                return result(false, tr!("dest.failed", target = target, error = m));
+                return (false, tr!("dest.failed", target = target, error = m));
             }
             match tokio::time::timeout(Duration::from_millis(150), stream.read(&mut buf)).await {
                 Ok(Ok(0)) | Ok(Err(_)) => {
                     tokio::time::sleep(Duration::from_millis(200)).await;
                     let m = self.open_failed.lock().unwrap().get(id).cloned();
-                    return result(
+                    return (
                         false,
                         match m {
                             Some(m) => tr!("dest.failed", target = target, error = m),
@@ -876,14 +899,14 @@ impl Core {
                         },
                     );
                 }
-                Ok(Ok(_)) => return result(true, tr!("dest.responded", target = target)),
+                Ok(Ok(_)) => return (true, tr!("dest.responded", target = target)),
                 Err(_) => {}
             }
             if started.elapsed() >= OBSERVE && self.open_confirmed.lock().unwrap().contains(id) {
-                return result(true, tr!("dest.accepted", target = target));
+                return (true, tr!("dest.accepted", target = target));
             }
         }
-        result(false, tr!("dest.noResponse", target = target))
+        (false, tr!("dest.noResponse", target = target))
     }
 
     /// 以暫時的本機 port 測試設定，不影響正在執行的通道
@@ -894,14 +917,18 @@ impl Core {
             e.fields = Some(v.errors);
             return Err(e);
         }
-        let port = std::net::TcpListener::bind("127.0.0.1:0")
-            .and_then(|l| l.local_addr())
-            .map_err(|e| CmdError::new("error", tr!("err.testPort", error = e)))?
-            .port();
+        // 先保留所有暫時 port 再一起釋放，避免多組轉發拿到相同的 port
+        let listeners = (0..t.forwards.len())
+            .map(|_| std::net::TcpListener::bind("127.0.0.1:0"))
+            .collect::<std::io::Result<Vec<_>>>()
+            .and_then(|ls| ls.iter().map(|l| l.local_addr().map(|a| a.port())).collect::<std::io::Result<Vec<_>>>())
+            .map_err(|e| CmdError::new("error", tr!("err.testPort", error = e)))?;
         let name = tr!("test.name", name = if t.name.trim().is_empty() { &t.ssh_host } else { t.name.trim() });
         t.id = format!("test-{}", uuid::Uuid::new_v4().simple());
-        t.bind_address = "127.0.0.1".into();
-        t.local_port = port;
+        for (f, port) in t.forwards.iter_mut().zip(listeners) {
+            f.bind_address = "127.0.0.1".into();
+            f.local_port = port;
+        }
         t.ssh_config_file = t.ssh_config_file.filter(|s| !s.trim().is_empty());
         self.temp_names.lock().unwrap().insert(t.id.clone(), (name.clone(), t.ssh_host.clone()));
         self.log(Level::Info, None, tr!("log.testing", name = name));
@@ -1047,26 +1074,34 @@ fn decode_line(raw: &[u8]) -> String {
     text.trim_end().to_string()
 }
 
-/// 啟動前確認本機 port 可綁定；外部程序占用時不終止它
+/// 啟動前確認每個本機 port 可綁定；外部程序占用時不終止它
 fn precheck_port(t: &Tunnel) -> Option<(ErrorKind, String)> {
-    let bind = model::normalize_bind(&t.bind_address);
-    match std::net::TcpListener::bind((bind.as_str(), t.local_port)) {
-        Ok(_) => None,
-        Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => Some((
-            ErrorKind::PortInUse,
-            tr!("err.portInUse", endpoint = t.local_endpoint()),
-        )),
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Some((
-            ErrorKind::PortReserved,
-            tr!("err.portReserved", endpoint = t.local_endpoint(), error = e),
-        )),
-        Err(_) => None,
-    }
+    t.forwards.iter().find_map(|f| {
+        let bind = model::normalize_bind(&f.bind_address);
+        match std::net::TcpListener::bind((bind.as_str(), f.local_port)) {
+            Ok(_) => None,
+            Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => Some((
+                ErrorKind::PortInUse,
+                tr!("err.portInUse", endpoint = f.local_endpoint()),
+            )),
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Some((
+                ErrorKind::PortReserved,
+                tr!("err.portReserved", endpoint = f.local_endpoint(), error = e),
+            )),
+            Err(_) => None,
+        }
+    })
 }
 
+/// 所有本機入口都已開始監聽
 async fn probe_listen(t: &Tunnel) -> bool {
-    let addr = (t.probe_address(), t.local_port);
-    matches!(tokio::time::timeout(Duration::from_secs(2), tokio::net::TcpStream::connect(addr)).await, Ok(Ok(_)))
+    for f in &t.forwards {
+        let addr = (f.probe_address(), f.local_port);
+        if !matches!(tokio::time::timeout(Duration::from_secs(2), tokio::net::TcpStream::connect(addr)).await, Ok(Ok(_))) {
+            return false;
+        }
+    }
+    !t.forwards.is_empty()
 }
 
 /// 依 ssh 輸出分類錯誤；只有網路類錯誤會自動重試
