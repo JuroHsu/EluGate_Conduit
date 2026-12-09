@@ -316,5 +316,26 @@
   "log.autoPassword": "Iniciando sesión con la contraseña guardada",
   "log.savedPasswordRejected": "No se aceptó la contraseña guardada; se pide al usuario",
   "log.passwordSaved": "Contraseña de «{alias}» guardada",
-  "log.passwordDeleted": "Contraseña guardada de «{alias}» eliminada"
+  "log.passwordDeleted": "Contraseña guardada de «{alias}» eliminada",
+
+  "config.restoredFromBackup": "No se pudo leer el archivo de configuración ({error}). Se guardó en {path} y se restauró la última configuración válida",
+  "import.noTunnels": "El archivo no contiene una lista de túneles",
+  "import.invalid": "No se pudo importar: {error}",
+  "io.exportTitle": "Exportar túneles",
+  "io.importTitle": "Importar túneles",
+  "log.tunnelsExported": "Túneles exportados a {path}",
+  "log.tunnelsImported": "Se importaron {imported} túnel(es) y se omitieron {skipped}",
+  "tunnels.import": "Importar",
+  "tunnels.export": "Exportar",
+  "import.done": "Se importaron {imported} túnel(es). Se omitieron {skipped} que ya existen o no son válidos. Los túneles importados no se conectan al iniciar hasta que lo actives.",
+  "export.done": "Exportado a {path}. Las contraseñas guardadas no se incluyen.",
+  "stopAll.title": "¿Detener todos los túneles?",
+  "stopAll.message": "Se detendrán {count} túnel(es) activos. Los programas que los usan perderán la conexión.",
+  "stopAll.button": "Detener todo",
+  "tunnels.search": "Buscar nombre, host o puerto",
+  "tunnels.sort": "Ordenar por",
+  "sort.name": "Nombre",
+  "sort.host": "Host SSH",
+  "sort.status": "Estado",
+  "tunnels.noMatch": "Ningún túnel coincide con la búsqueda."
 }

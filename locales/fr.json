@@ -316,5 +316,26 @@
   "log.autoPassword": "Connexion avec le mot de passe enregistré",
   "log.savedPasswordRejected": "Le mot de passe enregistré a été refusé ; demande à l'utilisateur",
   "log.passwordSaved": "Mot de passe de « {alias} » enregistré",
-  "log.passwordDeleted": "Mot de passe enregistré de « {alias} » supprimé"
+  "log.passwordDeleted": "Mot de passe enregistré de « {alias} » supprimé",
+
+  "config.restoredFromBackup": "Impossible de lire le fichier de paramètres ({error}). Il a été sauvegardé dans {path} et les derniers paramètres valides ont été restaurés",
+  "import.noTunnels": "Le fichier ne contient pas de liste de tunnels",
+  "import.invalid": "Importation impossible : {error}",
+  "io.exportTitle": "Exporter les tunnels",
+  "io.importTitle": "Importer des tunnels",
+  "log.tunnelsExported": "Tunnels exportés vers {path}",
+  "log.tunnelsImported": "{imported} tunnel(s) importé(s), {skipped} ignoré(s)",
+  "tunnels.import": "Importer",
+  "tunnels.export": "Exporter",
+  "import.done": "{imported} tunnel(s) importé(s). {skipped} déjà existant(s) ou invalide(s) ignoré(s). Les tunnels importés ne se connectent pas au démarrage tant que vous ne l’activez pas.",
+  "export.done": "Exporté vers {path}. Les mots de passe enregistrés ne sont pas inclus.",
+  "stopAll.title": "Arrêter tous les tunnels ?",
+  "stopAll.message": "{count} tunnel(s) actif(s) seront arrêtés. Les programmes qui les utilisent perdront la connexion.",
+  "stopAll.button": "Tout arrêter",
+  "tunnels.search": "Rechercher un nom, un hôte ou un port",
+  "tunnels.sort": "Trier par",
+  "sort.name": "Nom",
+  "sort.host": "Hôte SSH",
+  "sort.status": "État",
+  "tunnels.noMatch": "Aucun tunnel ne correspond à la recherche."
 }

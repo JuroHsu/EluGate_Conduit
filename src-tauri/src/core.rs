@@ -89,6 +89,13 @@ pub struct TunnelView {
     pub pending_changes: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportResult {
+    pub imported: usize,
+    pub skipped: usize,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConflictInfo {
@@ -361,6 +368,27 @@ impl Core {
             tr!(if is_new { "log.tunnelAdded" } else { "log.tunnelUpdated" }, name = saved.name),
         );
         Ok(saved)
+    }
+
+    /// 匯入通道：一律建立新項目、不自動連線；與現有通道完全相同或設定不正確的會略過
+    pub fn import_tunnels(&self, list: Vec<Tunnel>) -> ImportResult {
+        let mut r = ImportResult::default();
+        for mut t in list {
+            let exists = self.cfg.lock().unwrap().tunnels.iter().any(|x| {
+                x.name == t.name.trim() && x.ssh_host == t.ssh_host.trim() && x.forwards == t.forwards
+            });
+            if exists {
+                r.skipped += 1;
+                continue;
+            }
+            t.id.clear();
+            t.connect_on_launch = false;
+            match self.save_tunnel(t) {
+                Ok(_) => r.imported += 1,
+                Err(_) => r.skipped += 1,
+            }
+        }
+        r
     }
 
     pub fn duplicate_tunnel(&self, id: &str) -> CmdResult<Tunnel> {
@@ -1174,6 +1202,8 @@ async fn probe_listen(t: &Tunnel) -> bool {
 }
 
 /// 依 ssh 輸出分類錯誤；只有網路類錯誤會自動重試
+// 各訊息分支刻意分開列出，即使結果相同也比較好對照 ssh 的輸出
+#[allow(clippy::if_same_then_else)]
 fn classify(lines: &[String], code: Option<i32>, was_connected: bool) -> (ErrorKind, String) {
     let all = lines.join("\n").to_ascii_lowercase();
     let has = |s: &str| all.contains(s);

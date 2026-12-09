@@ -316,5 +316,26 @@
   "log.autoPassword": "使用已儲存的密碼登入",
   "log.savedPasswordRejected": "已儲存的密碼未被接受，改為詢問使用者",
   "log.passwordSaved": "已儲存「{alias}」的密碼",
-  "log.passwordDeleted": "已清除「{alias}」的密碼"
+  "log.passwordDeleted": "已清除「{alias}」的密碼",
+
+  "config.restoredFromBackup": "設定檔無法讀取（{error}），已備份至 {path}，並還原上一份正常的設定",
+  "import.noTunnels": "檔案中沒有通道清單",
+  "import.invalid": "無法匯入：{error}",
+  "io.exportTitle": "匯出通道",
+  "io.importTitle": "匯入通道",
+  "log.tunnelsExported": "已匯出通道至 {path}",
+  "log.tunnelsImported": "已匯入 {imported} 個通道，略過 {skipped} 個",
+  "tunnels.import": "匯入",
+  "tunnels.export": "匯出",
+  "import.done": "已匯入 {imported} 個通道，略過 {skipped} 個已存在或設定不正確的項目。匯入的通道不會在啟動時自動連線，需要時請自行開啟。",
+  "export.done": "已匯出至 {path}。記住的密碼不會包含在檔案中。",
+  "stopAll.title": "要停止所有通道嗎？",
+  "stopAll.message": "將停止 {count} 個執行中的通道，正在使用的程式會中斷連線。",
+  "stopAll.button": "全部停止",
+  "tunnels.search": "搜尋名稱、主機或 port",
+  "tunnels.sort": "排序",
+  "sort.name": "名稱",
+  "sort.host": "SSH 主機",
+  "sort.status": "狀態",
+  "tunnels.noMatch": "沒有符合搜尋條件的通道。"
 }

@@ -239,6 +239,20 @@ fn migrate(mut v: serde_json::Value) -> Result<AppConfig> {
     Ok(serde_json::from_value(v)?)
 }
 
+/// 匯出通道清單：與設定檔相同格式（不含偏好設定；密碼存在系統認證儲存區，不會匯出）
+pub fn export_tunnels(tunnels: &[Tunnel]) -> Result<String> {
+    Ok(serde_json::to_string_pretty(&serde_json::json!({ "version": CONFIG_VERSION, "tunnels": tunnels }))?)
+}
+
+/// 讀取匯出檔或完整設定檔中的通道清單，舊版格式會先遷移
+pub fn parse_tunnels(text: &str) -> Result<Vec<Tunnel>> {
+    let v: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))?;
+    if !v.get("tunnels").is_some_and(|t| t.is_array()) {
+        anyhow::bail!(crate::tr!("import.noTunnels"));
+    }
+    Ok(migrate(v)?.tunnels)
+}
+
 /// 第 1 版的單一轉發欄位（bindAddress／localPort／destHost／destPort）移入 `forwards`
 fn migrate_tunnel(t: &mut serde_json::Value) {
     let Some(obj) = t.as_object_mut() else { return };
@@ -382,6 +396,17 @@ mod tests {
         let (loaded, warning) = store.load();
         assert_eq!(loaded.tunnels.len(), 1);
         assert!(warning.is_some());
+    }
+
+    #[test]
+    fn export_round_trips_and_accepts_v1_files() {
+        let list = vec![t("127.0.0.1", 16000)];
+        let back = parse_tunnels(&export_tunnels(&list).unwrap()).unwrap();
+        assert_eq!(back, list);
+        let v1 = r#"{"version":1,"tunnels":[{"id":"a","name":"db","sshHost":"h","bindAddress":"127.0.0.1","localPort":1433,"destHost":"127.0.0.1","destPort":1433}]}"#;
+        let old = parse_tunnels(v1).unwrap();
+        assert_eq!(old[0].forwards[0].local_port, 1433);
+        assert!(parse_tunnels("{}").is_err());
     }
 
     #[test]

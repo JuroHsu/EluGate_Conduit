@@ -151,6 +151,11 @@ export interface Prompt {
   message: string;
 }
 
+export interface ImportResult {
+  imported: number;
+  skipped: number;
+}
+
 export const api = {
   getState: () => invoke<TunnelView[]>("get_state"),
   getPrefs: () => invoke<Prefs>("get_prefs"),
@@ -163,6 +168,8 @@ export const api = {
   switchTo: (id: string) => invoke<void>("switch_tunnel", { id }),
   restart: (id: string) => invoke<void>("restart_tunnel", { id }),
   stopAll: () => invoke<void>("stop_all"),
+  exportTunnels: () => invoke<string | null>("export_tunnels"),
+  importTunnels: () => invoke<ImportResult | null>("import_tunnels"),
   checkDestination: (id: string) => invoke<DestCheck | null>("check_destination", { id }),
   testTunnel: (tunnel: Tunnel) => invoke<TestResult>("test_tunnel", { tunnel }),
   getLogs: (tunnelId?: string | null) => invoke<LogEntry[]>("get_logs", { tunnelId: tunnelId ?? null }),

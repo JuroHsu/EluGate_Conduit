@@ -316,5 +316,26 @@
   "log.autoPassword": "使用已保存的密码登录",
   "log.savedPasswordRejected": "已保存的密码未被接受，改为询问用户",
   "log.passwordSaved": "已保存“{alias}”的密码",
-  "log.passwordDeleted": "已清除“{alias}”的密码"
+  "log.passwordDeleted": "已清除“{alias}”的密码",
+
+  "config.restoredFromBackup": "无法读取配置文件（{error}），已备份至 {path}，并恢复上一份正常的配置",
+  "import.noTunnels": "文件中没有隧道列表",
+  "import.invalid": "无法导入：{error}",
+  "io.exportTitle": "导出隧道",
+  "io.importTitle": "导入隧道",
+  "log.tunnelsExported": "已导出隧道至 {path}",
+  "log.tunnelsImported": "已导入 {imported} 个隧道，跳过 {skipped} 个",
+  "tunnels.import": "导入",
+  "tunnels.export": "导出",
+  "import.done": "已导入 {imported} 个隧道，跳过 {skipped} 个已存在或配置不正确的项目。导入的隧道不会在启动时自动连接，需要时请自行开启。",
+  "export.done": "已导出至 {path}。记住的密码不会包含在文件中。",
+  "stopAll.title": "要停止所有隧道吗？",
+  "stopAll.message": "将停止 {count} 个运行中的隧道，正在使用的程序会断开连接。",
+  "stopAll.button": "全部停止",
+  "tunnels.search": "搜索名称、主机或端口",
+  "tunnels.sort": "排序",
+  "sort.name": "名称",
+  "sort.host": "SSH 主机",
+  "sort.status": "状态",
+  "tunnels.noMatch": "没有符合搜索条件的隧道。"
 }

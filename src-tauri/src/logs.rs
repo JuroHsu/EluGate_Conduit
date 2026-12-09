@@ -118,7 +118,7 @@ pub fn redact(msg: &str) -> String {
         if let Some(pos) = lower.find(key) {
             let end = pos + key.len();
             let rest = &msg[end..];
-            let value_len = rest.trim_start().split_whitespace().next().map(str::len).unwrap_or(0);
+            let value_len = rest.split_whitespace().next().map(str::len).unwrap_or(0);
             if value_len > 0 {
                 let ws = rest.len() - rest.trim_start().len();
                 return format!("{}{}***{}", &msg[..end], &rest[..ws], &rest[ws + value_len..]);

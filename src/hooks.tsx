@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { api, errMsg, type CmdError, type TunnelView } from "./api";
+import { api, errMsg, isActive, type CmdError, type TunnelView } from "./api";
 import { ConfirmDialog, MessageDialog } from "./components/Modal";
 import { useI18n } from "./i18n";
 
@@ -81,6 +81,22 @@ export function useTunnelActions() {
     [guard],
   );
 
+  /** 「全部停止」會中斷所有正在使用通道的程式，先確認 */
+  const stopAll = useCallback(
+    (views: TunnelView[] | null) => {
+      const count = views?.filter((v) => isActive(v.runtime.status)).length ?? 0;
+      if (!count) return;
+      setConfirm({
+        title: t("stopAll.title"),
+        message: t("stopAll.message", { count }),
+        confirmText: t("stopAll.button"),
+        danger: true,
+        onConfirm: () => api.stopAll().catch((e) => setError(errMsg(e))),
+      });
+    },
+    [t],
+  );
+
   const ui = (
     <>
       {confirm && (
@@ -105,5 +121,5 @@ export function useTunnelActions() {
     </>
   );
 
-  return { busy, connect, disconnect, restart, guard, setConfirm, setError, ui };
+  return { busy, connect, disconnect, restart, stopAll, guard, setConfirm, setError, ui };
 }

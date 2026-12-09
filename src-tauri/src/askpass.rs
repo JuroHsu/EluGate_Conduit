@@ -108,10 +108,13 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
+/// 等待使用者回答的提示與回傳答案的通道
+type PendingPrompt = (Prompt, oneshot::Sender<Option<String>>);
+
 pub struct AskpassServer {
     pub addr: String,
     pub token: String,
-    pending: Mutex<HashMap<String, (Prompt, oneshot::Sender<Option<String>>)>>,
+    pending: Mutex<HashMap<String, PendingPrompt>>,
 }
 
 /// 由核心實作：顯示提示、更新通道狀態

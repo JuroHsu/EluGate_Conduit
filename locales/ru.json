@@ -316,5 +316,26 @@
   "log.autoPassword": "Вход с сохранённым паролем",
   "log.savedPasswordRejected": "Сохранённый пароль не принят; запрашиваем у пользователя",
   "log.passwordSaved": "Пароль для «{alias}» сохранён",
-  "log.passwordDeleted": "Сохранённый пароль для «{alias}» удалён"
+  "log.passwordDeleted": "Сохранённый пароль для «{alias}» удалён",
+
+  "config.restoredFromBackup": "Не удалось прочитать файл настроек ({error}). Он сохранён в {path}, восстановлены последние корректные настройки",
+  "import.noTunnels": "Файл не содержит списка туннелей",
+  "import.invalid": "Не удалось импортировать: {error}",
+  "io.exportTitle": "Экспорт туннелей",
+  "io.importTitle": "Импорт туннелей",
+  "log.tunnelsExported": "Туннели экспортированы в {path}",
+  "log.tunnelsImported": "Импортировано туннелей: {imported}, пропущено: {skipped}",
+  "tunnels.import": "Импорт",
+  "tunnels.export": "Экспорт",
+  "import.done": "Импортировано туннелей: {imported}. Пропущено существующих или некорректных: {skipped}. Импортированные туннели не подключаются при запуске, пока вы это не включите.",
+  "export.done": "Экспортировано в {path}. Сохранённые пароли не включены.",
+  "stopAll.title": "Остановить все туннели?",
+  "stopAll.message": "Будет остановлено активных туннелей: {count}. Программы, использующие их, потеряют соединение.",
+  "stopAll.button": "Остановить все",
+  "tunnels.search": "Поиск по имени, хосту или порту",
+  "tunnels.sort": "Сортировка",
+  "sort.name": "Имя",
+  "sort.host": "SSH-хост",
+  "sort.status": "Состояние",
+  "tunnels.noMatch": "Нет туннелей, соответствующих поиску."
 }

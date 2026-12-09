@@ -316,5 +316,26 @@
   "log.autoPassword": "保存済みのパスワードでログインします",
   "log.savedPasswordRejected": "保存済みのパスワードが受け付けられなかったため、ユーザーに入力を求めます",
   "log.passwordSaved": "「{alias}」のパスワードを保存しました",
-  "log.passwordDeleted": "「{alias}」のパスワードを削除しました"
+  "log.passwordDeleted": "「{alias}」のパスワードを削除しました",
+
+  "config.restoredFromBackup": "設定ファイルを読み込めませんでした（{error}）。{path} にバックアップし、直前の正常な設定を復元しました",
+  "import.noTunnels": "ファイルにトンネル一覧が含まれていません",
+  "import.invalid": "インポートできません：{error}",
+  "io.exportTitle": "トンネルをエクスポート",
+  "io.importTitle": "トンネルをインポート",
+  "log.tunnelsExported": "トンネルを {path} にエクスポートしました",
+  "log.tunnelsImported": "{imported} 件のトンネルをインポートし、{skipped} 件をスキップしました",
+  "tunnels.import": "インポート",
+  "tunnels.export": "エクスポート",
+  "import.done": "{imported} 件のトンネルをインポートしました。既存または不正な {skipped} 件はスキップしました。インポートしたトンネルは起動時に自動接続しません。",
+  "export.done": "{path} にエクスポートしました。保存済みパスワードは含まれません。",
+  "stopAll.title": "すべてのトンネルを停止しますか？",
+  "stopAll.message": "実行中の {count} 件のトンネルを停止します。使用中のプログラムは接続が切れます。",
+  "stopAll.button": "すべて停止",
+  "tunnels.search": "名前・ホスト・ポートで検索",
+  "tunnels.sort": "並べ替え",
+  "sort.name": "名前",
+  "sort.host": "SSH ホスト",
+  "sort.status": "状態",
+  "tunnels.noMatch": "検索条件に一致するトンネルはありません。"
 }

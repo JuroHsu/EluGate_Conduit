@@ -316,5 +316,26 @@
   "log.autoPassword": "Signing in with the saved password",
   "log.savedPasswordRejected": "The saved password was not accepted; asking the user instead",
   "log.passwordSaved": "Saved the password for \"{alias}\"",
-  "log.passwordDeleted": "Removed the saved password for \"{alias}\""
+  "log.passwordDeleted": "Removed the saved password for \"{alias}\"",
+
+  "config.restoredFromBackup": "The settings file could not be read ({error}). It was saved to {path} and the last good settings were restored",
+  "import.noTunnels": "The file does not contain a tunnel list",
+  "import.invalid": "Could not import: {error}",
+  "io.exportTitle": "Export tunnels",
+  "io.importTitle": "Import tunnels",
+  "log.tunnelsExported": "Exported tunnels to {path}",
+  "log.tunnelsImported": "Imported {imported} tunnel(s), skipped {skipped}",
+  "tunnels.import": "Import",
+  "tunnels.export": "Export",
+  "import.done": "Imported {imported} tunnel(s). Skipped {skipped} that already exist or are invalid. Imported tunnels do not connect at launch until you turn it on.",
+  "export.done": "Exported to {path}. Saved passwords are not included.",
+  "stopAll.title": "Stop all tunnels?",
+  "stopAll.message": "This stops {count} running tunnel(s). Programs using them will lose their connection.",
+  "stopAll.button": "Stop all",
+  "tunnels.search": "Search name, host or port",
+  "tunnels.sort": "Sort by",
+  "sort.name": "Name",
+  "sort.host": "SSH host",
+  "sort.status": "Status",
+  "tunnels.noMatch": "No tunnels match your search."
 }
