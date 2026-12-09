@@ -166,6 +166,24 @@ npm run tauri build -- --bundles deb,rpm,appimage
 
 產物位於 `src-tauri/target/release/bundle/`，各平台安裝包應在對應平台建置。正式發行的程式簽章與 macOS notarization 需要另外設定。
 
+也可以直接使用專案根目錄的打包腳本。腳本會檢查工具鏈、安裝依賴、執行測試、建置安裝檔，並把結果與 SHA-256 複製到 `installers/`：
+
+```powershell
+# Windows（PowerShell）：產生 NSIS .exe 與 MSI
+powershell -ExecutionPolicy Bypass -File .\build-windows.ps1
+# 只建 .exe 並略過測試
+.\build-windows.ps1 -Bundles nsis -SkipTests
+```
+
+```bash
+# macOS：預設產生通用版（Apple Silicon + Intel）.app 與 .dmg
+./build-macos.sh
+# 只建本機架構並略過測試
+./build-macos.sh --arch arm64 --skip-tests
+```
+
+兩支腳本都支援略過 `npm ci`（`-SkipInstall`／`--skip-install`）與自訂輸出目錄（`-OutputDir`／`--output`）。macOS 預設為 ad-hoc 簽章；若已設定 `APPLE_SIGNING_IDENTITY`，則改用該憑證簽章。
+
 Windows MSI 提供繁體中文版，使用 code page 950 保留完整中英文公司名稱；NSIS 則使用單一安裝程式，啟動時可選擇 10 種語言（介面語言中除越南文以外的語言）。
 
 ### 發布 GitHub Release
