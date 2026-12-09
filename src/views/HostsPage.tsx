@@ -6,7 +6,7 @@ import { useI18n } from "../i18n";
 const EMPTY_FORM: HostForm = { alias: "", hostName: "", user: "", port: "", identityFile: "", proxyJump: "", auth: "key" };
 
 export function HostsPage() {
-  const { t, tx } = useI18n();
+  const { t } = useI18n();
   const [path, setPath] = useState<string | null>(null);
   const [list, setList] = useState<HostList | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export function HostsPage() {
       <header className="page-head">
         <div>
           <h1>{t("hosts.title")}</h1>
-          <p className="muted">{tx("hosts.subtitle", { cmd: <code>ssh -G</code> })}</p>
+          <p className="muted">{t("hosts.subtitle")}</p>
         </div>
         <div className="row gap">
           <button disabled={generating} onClick={generateIdentity}>

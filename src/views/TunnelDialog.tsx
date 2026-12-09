@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   api,
   errMsg,
-  forwardSpec,
   nextForward,
   type CmdError,
   type Forward,
@@ -261,14 +260,6 @@ export function TunnelDialog({ initial, running, onClose }: { initial: Tunnel; r
           <input type="checkbox" checked={t.connectOnLaunch} onChange={(e) => set("connectOnLaunch", e.target.checked)} />
           {tr("field.connectOnLaunch")}
         </label>
-      </div>
-
-      <div className="cmd-preview">
-        <span className="muted">{tr("tunnel.equivalent")}</span>
-        <code>
-          ssh -N {t.forwards.map((f) => `-L ${forwardSpec(f)} `).join("")}
-          {t.sshHost || "<host>"}
-        </code>
       </div>
 
       {validation.warnings.map((w) => (

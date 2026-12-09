@@ -216,7 +216,6 @@ export const endpoint = (t: Pick<Forward, "bindAddress" | "localPort">) =>
 export const destination = (t: Pick<Forward, "destHost" | "destPort">) =>
   `${t.destHost.includes(":") ? `[${t.destHost}]` : t.destHost}:${t.destPort}`;
 
-export const forwardSpec = (f: Forward) => `${endpoint(f)}:${destination(f)}`;
 
 /** 新增一組轉發：沿用上一組的位址，port 往後遞增 */
 export function nextForward(prev?: Forward): Forward {
