@@ -315,5 +315,26 @@
   "log.autoPassword": "Đăng nhập bằng mật khẩu đã lưu",
   "log.savedPasswordRejected": "Mật khẩu đã lưu không được chấp nhận; chuyển sang hỏi người dùng",
   "log.passwordSaved": "Đã lưu mật khẩu cho \"{alias}\"",
-  "log.passwordDeleted": "Đã xóa mật khẩu đã lưu của \"{alias}\""
+  "log.passwordDeleted": "Đã xóa mật khẩu đã lưu của \"{alias}\"",
+
+  "config.restoredFromBackup": "Không đọc được tệp cấu hình ({error}). Đã lưu vào {path} và khôi phục cấu hình hợp lệ gần nhất",
+  "import.noTunnels": "Tệp không chứa danh sách đường hầm",
+  "import.invalid": "Không thể nhập: {error}",
+  "io.exportTitle": "Xuất đường hầm",
+  "io.importTitle": "Nhập đường hầm",
+  "log.tunnelsExported": "Đã xuất đường hầm ra {path}",
+  "log.tunnelsImported": "Đã nhập {imported} đường hầm, bỏ qua {skipped}",
+  "tunnels.import": "Nhập",
+  "tunnels.export": "Xuất",
+  "import.done": "Đã nhập {imported} đường hầm. Bỏ qua {skipped} mục đã tồn tại hoặc không hợp lệ. Đường hầm đã nhập sẽ không tự kết nối khi khởi động cho đến khi bạn bật.",
+  "export.done": "Đã xuất ra {path}. Mật khẩu đã lưu không được bao gồm.",
+  "stopAll.title": "Dừng tất cả đường hầm?",
+  "stopAll.message": "Sẽ dừng {count} đường hầm đang chạy. Các chương trình đang dùng sẽ mất kết nối.",
+  "stopAll.button": "Dừng tất cả",
+  "tunnels.search": "Tìm theo tên, máy chủ hoặc cổng",
+  "tunnels.sort": "Sắp xếp",
+  "sort.name": "Tên",
+  "sort.host": "Máy chủ SSH",
+  "sort.status": "Trạng thái",
+  "tunnels.noMatch": "Không có đường hầm nào khớp."
 }

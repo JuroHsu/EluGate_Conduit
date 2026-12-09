@@ -93,6 +93,8 @@ pub fn run() {
             commands::save_tunnel,
             commands::duplicate_tunnel,
             commands::delete_tunnel,
+            commands::export_tunnels,
+            commands::import_tunnels,
             commands::connect_tunnel,
             commands::disconnect_tunnel,
             commands::switch_tunnel,

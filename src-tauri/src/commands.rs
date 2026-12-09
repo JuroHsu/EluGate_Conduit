@@ -48,6 +48,53 @@ pub fn duplicate_tunnel(core: Core_, id: String) -> CmdResult<Tunnel> {
     core.duplicate_tunnel(&id)
 }
 
+/// 匯出所有通道到使用者選擇的 JSON 檔；取消時回傳 None
+#[tauri::command]
+pub async fn export_tunnels(app: AppHandle, window: tauri::WebviewWindow, core: Core_<'_>) -> CmdResult<Option<String>> {
+    let text = crate::model::export_tunnels(&core.config().tunnels)?;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(crate::tr!("io.exportTitle"))
+        .set_file_name("conduit-tunnels.json")
+        .add_filter("JSON", &["json"])
+        .save_file(move |file| {
+            let _ = tx.send(file);
+        });
+    let Some(file) = rx.await.map_err(|e| CmdError::new("error", e.to_string()))? else { return Ok(None) };
+    let path = file.into_path().map_err(|e| CmdError::new("error", e.to_string()))?;
+    std::fs::write(&path, text).map_err(|e| CmdError::new("error", e.to_string()))?;
+    core.log(Level::Info, None, crate::tr!("log.tunnelsExported", path = path.display()));
+    Ok(Some(path.display().to_string()))
+}
+
+/// 從使用者選擇的 JSON 檔匯入通道；取消時回傳 None
+#[tauri::command]
+pub async fn import_tunnels(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    core: Core_<'_>,
+) -> CmdResult<Option<crate::core::ImportResult>> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(crate::tr!("io.importTitle"))
+        .add_filter("JSON", &["json"])
+        .pick_file(move |file| {
+            let _ = tx.send(file);
+        });
+    let Some(file) = rx.await.map_err(|e| CmdError::new("error", e.to_string()))? else { return Ok(None) };
+    let path = file.into_path().map_err(|e| CmdError::new("error", e.to_string()))?;
+    let text = std::fs::read_to_string(&path).map_err(|e| CmdError::new("error", e.to_string()))?;
+    let list = crate::model::parse_tunnels(&text)
+        .map_err(|e| CmdError::new("invalid", crate::tr!("import.invalid", error = format!("{e:#}"))))?;
+    let r = core.import_tunnels(list);
+    core.log(Level::Info, None, crate::tr!("log.tunnelsImported", imported = r.imported, skipped = r.skipped));
+    Ok(Some(r))
+}
+
 #[tauri::command]
 pub async fn delete_tunnel(core: Core_<'_>, id: String) -> CmdResult<()> {
     core.delete_tunnel(&id).await

@@ -13,6 +13,16 @@ pub fn command(program: &Path) -> tokio::process::Command {
     cmd
 }
 
+/// 建立通道用的 ssh 指令。Windows 以暫停狀態啟動，放進 Job 之後再以 [`resume`] 繼續，
+/// 確保 ProxyJump／ProxyCommand 等子程序一定在 Job 內；Unix 的程序群組在 spawn 時即已建立。
+pub fn tunnel_command(program: &Path) -> tokio::process::Command {
+    #[allow(unused_mut)]
+    let mut cmd = command(program);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000 | 0x0000_0004); // CREATE_NO_WINDOW | CREATE_SUSPENDED
+    cmd
+}
+
 #[cfg(windows)]
 mod imp {
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
@@ -71,6 +81,44 @@ mod imp {
     }
 
     pub fn kill_group(_pgid: i32) {}
+
+    /// 繼續執行以 CREATE_SUSPENDED 啟動的程序（恢復其所有執行緒）
+    pub fn resume(child: &tokio::process::Child) -> std::io::Result<()> {
+        use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+        use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Thread32First, Thread32Next, TH32CS_SNAPTHREAD, THREADENTRY32,
+        };
+        use windows_sys::Win32::System::Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME};
+
+        let pid = child.id().ok_or_else(|| std::io::Error::other(crate::tr!("proc.exited")))?;
+        unsafe {
+            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            if snap == INVALID_HANDLE_VALUE {
+                return Err(std::io::Error::last_os_error());
+            }
+            let mut entry: THREADENTRY32 = std::mem::zeroed();
+            entry.dwSize = std::mem::size_of::<THREADENTRY32>() as u32;
+            let mut resumed = 0;
+            let mut ok = Thread32First(snap, &mut entry);
+            while ok != 0 {
+                if entry.th32OwnerProcessID == pid {
+                    let thread = OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID);
+                    if !thread.is_null() {
+                        if ResumeThread(thread) != u32::MAX {
+                            resumed += 1;
+                        }
+                        CloseHandle(thread);
+                    }
+                }
+                ok = Thread32Next(snap, &mut entry);
+            }
+            CloseHandle(snap);
+            if resumed == 0 {
+                return Err(std::io::Error::other("no thread resumed"));
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(unix)]
@@ -99,6 +147,10 @@ mod imp {
         fn drop(&mut self) {
             kill_group(self.pgid);
         }
+    }
+
+    pub fn resume(_child: &tokio::process::Child) -> std::io::Result<()> {
+        Ok(())
     }
 
     pub fn kill_group(pgid: i32) {

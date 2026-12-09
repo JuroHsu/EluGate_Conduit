@@ -310,6 +310,14 @@ input:disabled {
   flex-direction: column;
   height: 100%;
 }
+.toolbar {
+  margin-bottom: 12px;
+}
+.toolbar .search {
+  flex: 1;
+  max-width: 360px;
+}
+
 .page-head {
   display: flex;
   justify-content: space-between;

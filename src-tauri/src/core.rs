@@ -89,6 +89,13 @@ pub struct TunnelView {
     pub pending_changes: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportResult {
+    pub imported: usize,
+    pub skipped: usize,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConflictInfo {
@@ -144,14 +151,34 @@ pub struct Core {
     auto_answered: Mutex<HashSet<String>>,
     auth_pending: Mutex<HashSet<String>>,
     auth_cancelled: Mutex<HashSet<String>>,
-    open_failed: Mutex<HashMap<String, String>>,
-    open_confirmed: Mutex<HashSet<String>>,
+    /// 目的服務檢查所開啟的 ssh 通道狀態；只追蹤檢查自己的那條，不受使用者程式的連線影響
+    probes: Mutex<HashMap<String, ChanProbe>>,
     pgids: Mutex<HashMap<String, i32>>,
     wake: Notify,
 }
 
 fn now() -> String {
     chrono::Local::now().to_rfc3339()
+}
+
+/// 目的服務檢查的 ssh 通道進度
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ChanProbe {
+    /// 已連到本機入口，等待 ssh 為這條連線建立通道
+    Waiting,
+    /// ssh 已為檢查連線建立的通道編號
+    Assigned(u32),
+    Confirmed,
+    Failed(String),
+}
+
+/// 解析 ssh 的 `channel N: ...` 訊息，回傳通道編號與其後的內容
+fn channel_event(line: &str) -> Option<(u32, &str)> {
+    let start = line.find("channel ")? + "channel ".len();
+    let rest = &line[start..];
+    let digits = rest.find(|c: char| !c.is_ascii_digit())?;
+    let n = rest[..digits].parse().ok()?;
+    Some((n, rest[digits..].strip_prefix(": ")?))
 }
 
 /// 單次 ssh 執行的結果
@@ -200,8 +227,7 @@ impl Core {
             auto_answered: Mutex::new(HashSet::new()),
             auth_pending: Mutex::new(HashSet::new()),
             auth_cancelled: Mutex::new(HashSet::new()),
-            open_failed: Mutex::new(HashMap::new()),
-            open_confirmed: Mutex::new(HashSet::new()),
+            probes: Mutex::new(HashMap::new()),
             pgids: Mutex::new(HashMap::new()),
             wake: Notify::new(),
         });
@@ -342,6 +368,27 @@ impl Core {
             tr!(if is_new { "log.tunnelAdded" } else { "log.tunnelUpdated" }, name = saved.name),
         );
         Ok(saved)
+    }
+
+    /// 匯入通道：一律建立新項目、不自動連線；與現有通道完全相同或設定不正確的會略過
+    pub fn import_tunnels(&self, list: Vec<Tunnel>) -> ImportResult {
+        let mut r = ImportResult::default();
+        for mut t in list {
+            let exists = self.cfg.lock().unwrap().tunnels.iter().any(|x| {
+                x.name == t.name.trim() && x.ssh_host == t.ssh_host.trim() && x.forwards == t.forwards
+            });
+            if exists {
+                r.skipped += 1;
+                continue;
+            }
+            t.id.clear();
+            t.connect_on_launch = false;
+            match self.save_tunnel(t) {
+                Ok(_) => r.imported += 1,
+                Err(_) => r.skipped += 1,
+            }
+        }
+        r
     }
 
     pub fn duplicate_tunnel(&self, id: &str) -> CmdResult<Tunnel> {
@@ -661,7 +708,7 @@ impl Core {
         self.auth_cancelled.lock().unwrap().remove(id);
         self.auto_answered.lock().unwrap().remove(id);
 
-        let mut cmd = proc::command(&ssh);
+        let mut cmd = proc::tunnel_command(&ssh);
         // -vv 才會輸出通道開啟確認（open confirm），用來判斷目的服務是否可連接
         cmd.args(["-N", "-vv"]);
         for opt in [
@@ -705,6 +752,11 @@ impl Core {
             Ok(c) => c,
             Err(e) => return fail(att, ErrorKind::SshMissing, tr!("err.spawnFailed", error = e)),
         };
+        let kill = |guard: &Option<proc::ProcGuard>| {
+            if let Some(g) = guard {
+                g.kill();
+            }
+        };
         let guard = match proc::ProcGuard::attach(&child) {
             Ok(g) => Some(g),
             Err(e) => {
@@ -713,6 +765,13 @@ impl Core {
             }
         };
         self.track_pgid(id, guard.as_ref().map(|g| g.id()));
+        // Windows 以暫停狀態啟動，放進 Job 後才繼續執行
+        if let Err(e) = proc::resume(&child) {
+            kill(&guard);
+            let _ = child.kill().await;
+            self.track_pgid(id, None);
+            return fail(att, ErrorKind::Unknown, tr!("err.spawnFailed", error = e));
+        }
 
         let stderr = child.stderr.take().expect("stderr piped");
         // ssh 在 Windows 以系統字碼頁輸出錯誤訊息，因此逐行讀取位元組再解碼
@@ -723,20 +782,26 @@ impl Core {
         let mut deadline = Instant::now() + ESTABLISH_TIMEOUT;
         let mut tick = tokio::time::interval(Duration::from_secs(1));
         let mut timed_out = false;
-
-        let kill = |guard: &Option<proc::ProcGuard>| {
-            if let Some(g) = guard {
-                g.kill();
-            }
-        };
+        // 測試模式的目的檢查在背景執行，期間繼續讀取 ssh 輸出以取得通道確認／失敗訊息
+        let mut test_check: Option<JoinHandle<DestCheck>> = None;
 
         loop {
+            let checking = test_check.is_some();
             tokio::select! {
                 _ = cancel.cancelled() => {
+                    if let Some(h) = test_check.take() { h.abort(); }
                     kill(&guard);
                     let _ = child.kill().await;
                     self.track_pgid(id, None);
                     att.outcome = Outcome::Cancelled;
+                    return att;
+                }
+                dest = async { test_check.as_mut().expect("checking").await }, if checking => {
+                    let dest = dest.unwrap_or_else(|e| DestCheck { ok: false, message: e.to_string(), at: now() });
+                    kill(&guard);
+                    let _ = child.kill().await;
+                    self.track_pgid(id, None);
+                    att.outcome = Outcome::Tested(dest);
                     return att;
                 }
                 _ = tick.tick() => {
@@ -757,9 +822,7 @@ impl Core {
                     if line.is_empty() { continue; }
                     let debug = line.starts_with("debug");
                     let l = line.to_ascii_lowercase();
-                    if l.contains("open confirm") {
-                        self.open_confirmed.lock().unwrap().insert(id.to_string());
-                    }
+                    self.track_probe_channel(id, &line);
                     if l.contains("authenticated to ") {
                         att.authenticated = true;
                     }
@@ -767,7 +830,6 @@ impl Core {
                         att.forwarded = true;
                     }
                     if let Some(pos) = l.find("open failed:") {
-                        self.open_failed.lock().unwrap().insert(id.to_string(), line[pos + 12..].trim().to_string());
                         self.log(Level::Warn, Some(id), tr!("log.destOpenFailed", error = line[pos + 12..].trim()));
                     } else if line.starts_with("debug2") || line.starts_with("debug3") {
                         // 只用於判斷，不寫入日誌
@@ -782,12 +844,9 @@ impl Core {
                     if connected_at.is_none() && att.authenticated && att.forwarded && probe_listen(t).await {
                         connected_at = Some(Instant::now());
                         if test {
-                            let dest = self.check_destination_raw(id, t).await;
-                            kill(&guard);
-                            let _ = child.kill().await;
-                            self.track_pgid(id, None);
-                            att.outcome = Outcome::Tested(dest);
-                            return att;
+                            let (core, tid, tt) = (self.clone(), id.to_string(), t.clone());
+                            test_check = Some(tokio::spawn(async move { core.check_destination_raw(&tid, &tt).await }));
+                            continue;
                         }
                         for f in &t.forwards {
                             self.log(Level::Info, Some(id), tr!("log.established", endpoint = f.local_endpoint(), dest = f.destination()));
@@ -808,6 +867,10 @@ impl Core {
         }
 
         // stderr 結束代表 ssh 已結束（或即將結束）
+        if let Some(h) = test_check.take() {
+            h.abort();
+            self.probes.lock().unwrap().remove(id);
+        }
         let status = tokio::time::timeout(Duration::from_secs(5), child.wait()).await;
         kill(&guard);
         self.track_pgid(id, None);
@@ -864,49 +927,74 @@ impl Core {
         DestCheck { ok, message, at: now() }
     }
 
-    /// 透過本機入口開啟一條連線，等待 ssh 回報該通道的結果：
+    /// 透過本機入口開啟一條連線，等待 ssh 回報「這條連線」的通道結果：
     /// 伺服器確認開啟（open confirm）代表目的服務已接受 TCP 連線；
     /// open failed 或本機連線被關閉代表目的服務無法連接。
-    /// 同一通道的多組轉發必須逐一檢查，因為 ssh 的回報無法區分是哪個入口。
+    /// 以通道編號追蹤，使用者程式同時經由通道的連線不會影響判斷。
     async fn check_forward(&self, id: &str, f: &Forward) -> (bool, String) {
-        self.open_failed.lock().unwrap().remove(id);
-        self.open_confirmed.lock().unwrap().remove(id);
         let target = f.destination();
         let addr = (f.probe_address(), f.local_port);
+        // 先登記再連線，ssh 為這條連線建立的下一個 direct-tcpip 通道就是檢查用的通道
+        self.probes.lock().unwrap().insert(id.to_string(), ChanProbe::Waiting);
         let stream = tokio::time::timeout(Duration::from_secs(3), tokio::net::TcpStream::connect(addr)).await;
         let Ok(Ok(mut stream)) = stream else {
+            self.probes.lock().unwrap().remove(id);
             return (false, tr!("dest.localUnreachable", endpoint = f.local_endpoint()));
         };
+        let probe = || self.probes.lock().unwrap().get(id).cloned();
         // 部分伺服器（例如 Windows 版 sshd）會先確認通道、之後才回報連線失敗，
         // 因此確認後仍須觀察一段時間，期間連線被關閉即視為失敗
         const OBSERVE: Duration = Duration::from_secs(4);
         let started = Instant::now();
         let deadline = started + Duration::from_secs(12);
         let mut buf = [0u8; 64];
-        while Instant::now() < deadline {
-            if let Some(m) = self.open_failed.lock().unwrap().get(id).cloned() {
-                return (false, tr!("dest.failed", target = target, error = m));
+        let outcome = loop {
+            if Instant::now() >= deadline {
+                break (false, tr!("dest.noResponse", target = target));
+            }
+            if let Some(ChanProbe::Failed(m)) = probe() {
+                break (false, tr!("dest.failed", target = target, error = m));
             }
             match tokio::time::timeout(Duration::from_millis(150), stream.read(&mut buf)).await {
                 Ok(Ok(0)) | Ok(Err(_)) => {
                     tokio::time::sleep(Duration::from_millis(200)).await;
-                    let m = self.open_failed.lock().unwrap().get(id).cloned();
-                    return (
+                    break (
                         false,
-                        match m {
-                            Some(m) => tr!("dest.failed", target = target, error = m),
-                            None => tr!("dest.closed", target = target),
+                        match probe() {
+                            Some(ChanProbe::Failed(m)) => tr!("dest.failed", target = target, error = m),
+                            _ => tr!("dest.closed", target = target),
                         },
                     );
                 }
-                Ok(Ok(_)) => return (true, tr!("dest.responded", target = target)),
+                Ok(Ok(_)) => break (true, tr!("dest.responded", target = target)),
                 Err(_) => {}
             }
-            if started.elapsed() >= OBSERVE && self.open_confirmed.lock().unwrap().contains(id) {
-                return (true, tr!("dest.accepted", target = target));
+            if started.elapsed() >= OBSERVE && probe() == Some(ChanProbe::Confirmed) {
+                break (true, tr!("dest.accepted", target = target));
             }
+        };
+        self.probes.lock().unwrap().remove(id);
+        outcome
+    }
+
+    /// 依 ssh 的通道訊息更新目的服務檢查的進度；其他連線的通道一律忽略
+    fn track_probe_channel(&self, id: &str, line: &str) {
+        let mut probes = self.probes.lock().unwrap();
+        let Some(state) = probes.get_mut(id) else { return };
+        let Some((n, rest)) = channel_event(line) else { return };
+        match state.clone() {
+            ChanProbe::Waiting if rest.starts_with("new") && rest.contains("direct-tcpip") => {
+                *state = ChanProbe::Assigned(n);
+            }
+            ChanProbe::Assigned(m) if m == n => {
+                if rest.starts_with("open confirm") {
+                    *state = ChanProbe::Confirmed;
+                } else if let Some(err) = rest.strip_prefix("open failed:") {
+                    *state = ChanProbe::Failed(err.trim().to_string());
+                }
+            }
+            _ => {}
         }
-        (false, tr!("dest.noResponse", target = target))
     }
 
     /// 以暫時的本機 port 測試設定，不影響正在執行的通道
@@ -1093,11 +1181,20 @@ fn precheck_port(t: &Tunnel) -> Option<(ErrorKind, String)> {
     })
 }
 
-/// 所有本機入口都已開始監聽
+/// 所有本機入口都已開始監聽。以嘗試綁定同一位址判斷，不建立連線，
+/// 避免每次連上時都經由通道多連一次目的服務；無法判斷時才改用連線檢查。
 async fn probe_listen(t: &Tunnel) -> bool {
     for f in &t.forwards {
-        let addr = (f.probe_address(), f.local_port);
-        if !matches!(tokio::time::timeout(Duration::from_secs(2), tokio::net::TcpStream::connect(addr)).await, Ok(Ok(_))) {
+        let bind = model::normalize_bind(&f.bind_address);
+        let listening = match std::net::TcpListener::bind((bind.as_str(), f.local_port)) {
+            Ok(_) => false,
+            Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => true,
+            Err(_) => {
+                let addr = (f.probe_address(), f.local_port);
+                matches!(tokio::time::timeout(Duration::from_secs(2), tokio::net::TcpStream::connect(addr)).await, Ok(Ok(_)))
+            }
+        };
+        if !listening {
             return false;
         }
     }
@@ -1105,6 +1202,8 @@ async fn probe_listen(t: &Tunnel) -> bool {
 }
 
 /// 依 ssh 輸出分類錯誤；只有網路類錯誤會自動重試
+// 各訊息分支刻意分開列出，即使結果相同也比較好對照 ssh 的輸出
+#[allow(clippy::if_same_then_else)]
 fn classify(lines: &[String], code: Option<i32>, was_connected: bool) -> (ErrorKind, String) {
     let all = lines.join("\n").to_ascii_lowercase();
     let has = |s: &str| all.contains(s);
@@ -1172,6 +1271,14 @@ mod tests {
     fn decodes_octal_escapes() {
         assert_eq!(decode_line(br"abc \101\102"), "abc AB");
         assert_eq!(decode_line("無法\n".as_bytes()), "無法");
+    }
+
+    #[test]
+    fn parses_channel_events() {
+        assert_eq!(channel_event("debug1: channel 3: new direct-tcpip [direct-tcpip] (inactive timeout: 0)"), Some((3, "new direct-tcpip [direct-tcpip] (inactive timeout: 0)")));
+        assert_eq!(channel_event("debug1: channel 12: new [direct-tcpip]"), Some((12, "new [direct-tcpip]")));
+        assert_eq!(channel_event("debug2: channel 3: open confirm rwindow 2097152 rmax 32768"), Some((3, "open confirm rwindow 2097152 rmax 32768")));
+        assert_eq!(channel_event("debug1: Connection to port 1433 forwarding to 127.0.0.1 port 1433 requested."), None);
     }
 
     #[test]

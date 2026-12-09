@@ -69,7 +69,7 @@ export function Panel() {
         >
           {t("panel.openMain")}
         </button>
-        <button disabled={!anyActive} onClick={() => api.stopAll()}>
+        <button disabled={!anyActive} onClick={() => actions.stopAll(views)}>
           {t("tunnels.stopAll")}
         </button>
       </footer>

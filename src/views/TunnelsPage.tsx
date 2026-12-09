@@ -1,15 +1,80 @@
-import { useState } from "react";
-import { api, destination, endpoint, errMsg, isActive, newTunnel, type Forward, type Tunnel, type TunnelView } from "../api";
+import { useMemo, useState } from "react";
+import {
+  api,
+  destination,
+  endpoint,
+  errMsg,
+  isActive,
+  newTunnel,
+  type Forward,
+  type Status,
+  type Tunnel,
+  type TunnelView,
+} from "../api";
 import { useTunnelActions } from "../hooks";
 import { useI18n } from "../i18n";
+import { MessageDialog } from "../components/Modal";
 import { StatusBadge } from "../components/StatusBadge";
 import { TunnelDialog } from "./TunnelDialog";
+
+type SortKey = "name" | "host" | "status";
+
+/** 排序用：執行中／有問題的排前面 */
+const STATUS_RANK: Record<Status, number> = {
+  failed: 0,
+  reconnecting: 1,
+  waitingAuth: 2,
+  connecting: 3,
+  connected: 4,
+  stopping: 5,
+  disconnected: 6,
+};
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/** 名稱、SSH 主機、本機入口與目的位址都可搜尋 */
+function matches(v: TunnelView, q: string): boolean {
+  const tn = v.tunnel;
+  const text = [tn.name, tn.sshHost, ...tn.forwards.flatMap((f) => [endpoint(f), destination(f)])].join("\n").toLowerCase();
+  return q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word));
+}
 
 export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null; onShowLogs: (id: string) => void }) {
   const { t, tx } = useI18n();
   const actions = useTunnelActions();
   const [editing, setEditing] = useState<Tunnel | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("name");
+  const [notice, setNotice] = useState<{ title: string; text: string } | null>(null);
+
+  const shown = useMemo(() => {
+    const list = (views ?? []).filter((v) => matches(v, query));
+    const by = {
+      name: (a: TunnelView, b: TunnelView) => collator.compare(a.tunnel.name, b.tunnel.name),
+      host: (a: TunnelView, b: TunnelView) =>
+        collator.compare(a.tunnel.sshHost, b.tunnel.sshHost) || collator.compare(a.tunnel.name, b.tunnel.name),
+      status: (a: TunnelView, b: TunnelView) =>
+        STATUS_RANK[a.runtime.status] - STATUS_RANK[b.runtime.status] || collator.compare(a.tunnel.name, b.tunnel.name),
+    }[sort];
+    return [...list].sort(by);
+  }, [views, query, sort]);
+
+  const exportAll = () =>
+    api
+      .exportTunnels()
+      .then((path) => path && setNotice({ title: t("tunnels.export"), text: t("export.done", { path }) }))
+      .catch((e) => actions.setError(errMsg(e)));
+
+  const importFile = () =>
+    api
+      .importTunnels()
+      .then((r) => r && setNotice({ title: t("tunnels.import"), text: t("import.done", { imported: r.imported, skipped: r.skipped }) }))
+      .catch((e) => actions.setError(errMsg(e)));
 
   const copy = async (v: TunnelView, f: Forward, i: number) => {
     await navigator.clipboard.writeText(endpoint(f));
@@ -37,7 +102,11 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
           <p className="muted">{t("tunnels.subtitle")}</p>
         </div>
         <div className="row gap">
-          <button disabled={!anyActive} onClick={() => api.stopAll()}>
+          <button onClick={importFile}>{t("tunnels.import")}</button>
+          <button disabled={!views?.length} onClick={exportAll}>
+            {t("tunnels.export")}
+          </button>
+          <button disabled={!anyActive} onClick={() => actions.stopAll(views)}>
             {t("tunnels.stopAll")}
           </button>
           <button className="primary" onClick={() => setEditing(newTunnel())}>
@@ -63,6 +132,29 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
       )}
 
       {views && views.length > 0 && (
+        <div className="row gap center toolbar">
+          <input
+            type="search"
+            className="search"
+            placeholder={t("tunnels.search")}
+            aria-label={t("tunnels.search")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <label className="row gap center muted small">
+            {t("tunnels.sort")}
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              <option value="name">{t("sort.name")}</option>
+              <option value="host">{t("sort.host")}</option>
+              <option value="status">{t("sort.status")}</option>
+            </select>
+          </label>
+        </div>
+      )}
+
+      {views && views.length > 0 && shown.length === 0 && <div className="muted pad">{t("tunnels.noMatch")}</div>}
+
+      {shown.length > 0 && (
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -76,7 +168,7 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
               </tr>
             </thead>
             <tbody>
-              {views.map((v) => {
+              {shown.map((v) => {
                 const tn = v.tunnel;
                 const s = v.runtime.status;
                 const busy = actions.busy[tn.id] || s === "stopping";
@@ -168,6 +260,11 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
           running={views?.find((v) => v.tunnel.id === editing.id && isActive(v.runtime.status)) != null}
           onClose={() => setEditing(null)}
         />
+      )}
+      {notice && (
+        <MessageDialog title={notice.title} onClose={() => setNotice(null)}>
+          {notice.text}
+        </MessageDialog>
       )}
       {actions.ui}
     </div>

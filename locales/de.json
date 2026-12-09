@@ -315,5 +315,26 @@
   "log.autoPassword": "Anmeldung mit dem gespeicherten Passwort",
   "log.savedPasswordRejected": "Das gespeicherte Passwort wurde abgelehnt; der Benutzer wird gefragt",
   "log.passwordSaved": "Passwort für „{alias}“ gespeichert",
-  "log.passwordDeleted": "Gespeichertes Passwort für „{alias}“ entfernt"
+  "log.passwordDeleted": "Gespeichertes Passwort für „{alias}“ entfernt",
+
+  "config.restoredFromBackup": "Die Einstellungsdatei konnte nicht gelesen werden ({error}). Sie wurde unter {path} gesichert und die letzten gültigen Einstellungen wurden wiederhergestellt",
+  "import.noTunnels": "Die Datei enthält keine Tunnelliste",
+  "import.invalid": "Import nicht möglich: {error}",
+  "io.exportTitle": "Tunnel exportieren",
+  "io.importTitle": "Tunnel importieren",
+  "log.tunnelsExported": "Tunnel nach {path} exportiert",
+  "log.tunnelsImported": "{imported} Tunnel importiert, {skipped} übersprungen",
+  "tunnels.import": "Importieren",
+  "tunnels.export": "Exportieren",
+  "import.done": "{imported} Tunnel importiert. {skipped} bereits vorhandene oder ungültige wurden übersprungen. Importierte Tunnel verbinden sich beim Start erst, wenn Sie es aktivieren.",
+  "export.done": "Nach {path} exportiert. Gespeicherte Passwörter sind nicht enthalten.",
+  "stopAll.title": "Alle Tunnel stoppen?",
+  "stopAll.message": "{count} laufende(r) Tunnel wird gestoppt. Programme, die sie nutzen, verlieren die Verbindung.",
+  "stopAll.button": "Alle stoppen",
+  "tunnels.search": "Name, Host oder Port suchen",
+  "tunnels.sort": "Sortieren nach",
+  "sort.name": "Name",
+  "sort.host": "SSH-Host",
+  "sort.status": "Status",
+  "tunnels.noMatch": "Keine Tunnel entsprechen der Suche."
 }
