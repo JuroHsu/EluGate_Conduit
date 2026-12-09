@@ -34,7 +34,7 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
       <header className="page-head">
         <div>
           <h1>{t("tunnels.title")}</h1>
-          <p className="muted">{tx("tunnels.subtitle", { cmd: <code>ssh -N -L</code> })}</p>
+          <p className="muted">{t("tunnels.subtitle")}</p>
         </div>
         <div className="row gap">
           <button disabled={!anyActive} onClick={() => api.stopAll()}>
