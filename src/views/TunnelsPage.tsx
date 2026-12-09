@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, destination, endpoint, errMsg, isActive, newTunnel, type Tunnel, type TunnelView } from "../api";
+import { api, destination, endpoint, errMsg, isActive, newTunnel, type Forward, type Tunnel, type TunnelView } from "../api";
 import { useTunnelActions } from "../hooks";
 import { useI18n } from "../i18n";
 import { StatusBadge } from "../components/StatusBadge";
@@ -11,9 +11,9 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
   const [editing, setEditing] = useState<Tunnel | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
-  const copy = async (v: TunnelView) => {
-    await navigator.clipboard.writeText(endpoint(v.tunnel));
-    setCopied(v.tunnel.id);
+  const copy = async (v: TunnelView, f: Forward, i: number) => {
+    await navigator.clipboard.writeText(endpoint(f));
+    setCopied(`${v.tunnel.id}:${i}`);
     setTimeout(() => setCopied(null), 1500);
   };
 
@@ -90,12 +90,24 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
                       <code>{tn.sshHost}</code>
                     </td>
                     <td>
-                      <button className="link mono" title={t("tunnels.copyTitle")} onClick={() => copy(v)}>
-                        {endpoint(tn)}
-                      </button>
-                      {copied === tn.id && <span className="tag ok">{t("common.copied")}</span>}
+                      <div className="forward-list">
+                        {tn.forwards.map((f, i) => (
+                          <span key={i} className="nowrap">
+                            <button className="link mono" title={t("tunnels.copyTitle")} onClick={() => copy(v, f, i)}>
+                              {endpoint(f)}
+                            </button>
+                            {copied === `${tn.id}:${i}` && <span className="tag ok">{t("common.copied")}</span>}
+                          </span>
+                        ))}
+                      </div>
                     </td>
-                    <td className="mono">{destination(tn)}</td>
+                    <td className="mono">
+                      <div className="forward-list">
+                        {tn.forwards.map((f, i) => (
+                          <span key={i}>{destination(f)}</span>
+                        ))}
+                      </div>
+                    </td>
                     <td>
                       <StatusBadge runtime={v.runtime} />
                       {v.runtime.message && (s === "failed" || s === "reconnecting") && (
@@ -104,7 +116,9 @@ export function TunnelsPage({ views, onShowLogs }: { views: TunnelView[] | null;
                         </div>
                       )}
                       {s === "connected" && v.runtime.destCheck && !v.runtime.destCheck.ok && (
-                        <div className="status-detail">{v.runtime.destCheck.message}</div>
+                        <div className="status-detail multiline" title={v.runtime.destCheck.message}>
+                          {v.runtime.destCheck.message}
+                        </div>
                       )}
                     </td>
                     <td className="right nowrap">

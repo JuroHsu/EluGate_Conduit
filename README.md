@@ -23,6 +23,7 @@ Built with **Rust**, **Tauri 2**, **React**, and **TypeScript**, it uses your sy
 ## Features
 
 - **Saved local forwards:** create, edit, duplicate, connect, and stop individual tunnels.
+- **Several ports per host:** one tunnel can hold multiple `-L` forwards (for example 1433 and 3389 on the same server) over a single SSH connection, so you sign in once and duplicate local ports are rejected before connecting. Configurations from earlier versions are converted automatically.
 - **Quick access:** control tunnels from the system tray panel; closing the main window keeps connections running.
 - **Existing SSH configuration:** use Host aliases, identity files, SSH agent authentication, and `ProxyJump` through OpenSSH.
 - **Host editor:** inspect effective settings with `ssh -G`, preview changes, and create a backup before saving. Detects external file changes.
@@ -164,6 +165,24 @@ npm run tauri build -- --bundles deb,rpm,appimage
 ```
 
 Bundles are written under `src-tauri/target/release/bundle/`. Build each platform's packages on that platform. Release signing and macOS notarization require separate configuration.
+
+Alternatively, use the build scripts in the repository root. They check the toolchain, install dependencies, run the tests, build the installers, and copy them with SHA-256 checksums to `installers/`:
+
+```powershell
+# Windows (PowerShell): NSIS .exe and MSI
+powershell -ExecutionPolicy Bypass -File .\build-windows.ps1
+# Only the .exe, without tests
+.\build-windows.ps1 -Bundles nsis -SkipTests
+```
+
+```bash
+# macOS: universal (Apple Silicon + Intel) .app and .dmg by default
+./build-macos.sh
+# Only the native architecture, without tests
+./build-macos.sh --arch arm64 --skip-tests
+```
+
+Both scripts can skip `npm ci` (`-SkipInstall` / `--skip-install`) and take a custom output folder (`-OutputDir` / `--output`). macOS builds are ad-hoc signed unless `APPLE_SIGNING_IDENTITY` is set.
 
 Windows MSI builds use Traditional Chinese with code page 950 to preserve the full bilingual company name. NSIS provides a single installer with a selector for 10 languages (all UI languages except Vietnamese).
 

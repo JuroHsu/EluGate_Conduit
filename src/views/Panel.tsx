@@ -37,7 +37,9 @@ export function Panel() {
             <div className="panel-item" key={v.tunnel.id}>
               <div className="panel-item-main">
                 <div className="strong ellipsis">{v.tunnel.name}</div>
-                <div className="mono small muted">{endpoint(v.tunnel)}</div>
+                <div className="mono small muted ellipsis" title={v.tunnel.forwards.map(endpoint).join("\n")}>
+                  {v.tunnel.forwards.map(endpoint).join(", ")}
+                </div>
                 <StatusBadge runtime={v.runtime} compact />
                 {s === "failed" && v.runtime.message && (
                   <div className="status-detail" title={v.runtime.message}>
