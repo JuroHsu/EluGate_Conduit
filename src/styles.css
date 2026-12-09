@@ -616,20 +616,6 @@ input.invalid {
   font-size: 12.5px;
   margin-bottom: 8px;
 }
-.cmd-preview {
-  margin-top: 14px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-  overflow: hidden;
-}
-.cmd-preview code {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .notice {
   border-radius: 6px;
   padding: 8px 12px;
