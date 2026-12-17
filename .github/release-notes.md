@@ -1,18 +1,24 @@
-## EluGate Conduit v0.3.0
+## EluGate Conduit v0.4.0
 
 ### What's new / 更新內容
 
-- Add a sign-in method to the host form: identity (key) or user name and password.
-- Optionally remember a host password in Windows Credential Manager, macOS Keychain, or Linux Secret Service. It is never written to a configuration file or log.
-- Enter a remembered password only when OpenSSH asks for that host's `user@host` password, and only once per connection attempt. If it is rejected, the app asks you instead.
-- Password mode writes standard OpenSSH options to the Host block, so plain `ssh` behaves the same way.
-- Includes all v0.2.2 features and fixes, with Windows, macOS, and Linux installers.
+- One tunnel can now hold several port forwards that share a single SSH connection, so several ports on the same host need only one sign-in. Existing tunnels are migrated automatically.
+- Import and export the tunnel list as JSON (passwords are never exported).
+- Search and sort the tunnel list.
+- Confirm before "Stop all" in the main window and tray panel.
+- Destination checks follow their own SSH channel and no longer open an extra connection to the destination service.
+- Settings are saved more safely, with the last good copy kept for recovery.
+- Windows: SSH processes are placed in the Job Object before they start running, so they always close with the app.
+- Clearer page labels in place of command-style text.
 
-- 主機表單新增登入方式，可選擇身分（金鑰）或帳號密碼。
-- 可選擇將主機密碼記住於 Windows 認證管理員、macOS 鑰匙圈或 Linux Secret Service，不會寫入設定檔或日誌。
-- 只有當 OpenSSH 詢問該主機的 `帳號@主機` 密碼時才會自動填入，且每次連線嘗試只填一次；若被拒絕，程式會改為詢問你。
-- 帳號密碼模式會在 Host 區塊寫入標準 OpenSSH 選項，直接使用 `ssh` 指令時行為相同。
-- 包含 v0.2.2 的全部功能與修正，並提供 Windows、macOS 與 Linux 安裝檔。
+- 一個通道可設定多組連接埠轉送，共用同一個 SSH 連線，同一主機的多個連接埠只需登入一次；既有通道會自動轉換。
+- 通道清單可匯入／匯出為 JSON（不會匯出密碼）。
+- 通道清單支援搜尋與排序。
+- 主視窗與系統匣面板的「全部停止」會先確認。
+- 目的地檢查改為追蹤自己的 SSH 通道，不再對目的地服務多開連線。
+- 設定檔寫入更安全，並保留上一份正常設定以便復原。
+- Windows：SSH 程序在開始執行前就加入 Job Object，關閉程式時一定會一併結束。
+- 頁面說明改為易懂的文字，不再顯示指令樣式。
 
 ## Download / 下載安裝檔
 
